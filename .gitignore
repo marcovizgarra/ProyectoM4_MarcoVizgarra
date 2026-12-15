@@ -1,67 +1,36 @@
-# ==========================================
-# DEPENDENCIES
-# ==========================================
+# Dependencies and build
 node_modules/
-
-# ==========================================
-# BUILD OUTPUT
-# ==========================================
 dist/
 dist-ssr/
 build/
 *.tsbuildinfo
-
-# ==========================================
-# ENVIRONMENT VARIABLES
-# ==========================================
+# Environment and private material
 .env
 .env.*
 !.env.example
-
-# ==========================================
-# VERCEL
-# ==========================================
+.private/
+*.pem
+*.key
+*serviceAccountKey*.json
+*service-account*.json
 .vercel/
-
-# ==========================================
-# LOGS
-# ==========================================
+# Logs, tests and caches
 logs/
 *.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-lerna-debug.log*
-
-# ==========================================
-# TESTING
-# ==========================================
 coverage/
 .nyc_output/
 test-results/
 playwright-report/
-
-# ==========================================
-# CACHE & TEMPORARY FILES
-# ==========================================
 .cache/
 .temp/
 .tmp/
 *.tmp
 .eslintcache
 .vite/
-
-# ==========================================
-# OS
-# ==========================================
+# OS and IDE
 .DS_Store
 Thumbs.db
 Desktop.ini
-
-# ==========================================
-# IDE & EDITOR
-# ==========================================
 .vscode/*
 !.vscode/extensions.json
 !.vscode/settings.json
