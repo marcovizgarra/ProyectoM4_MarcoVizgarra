@@ -71,6 +71,7 @@ export function createFirebaseAuthService(authInstance?: Auth): AuthService {
   const resolveAuth = () => authInstance ?? getAuth(getFirebaseApp())
 
   return {
+    isDemo: false,
     subscribe(
       onChange: (user: AuthUser | null) => void,
       onError: ErrorHandler,

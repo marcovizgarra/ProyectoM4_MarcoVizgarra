@@ -1,0 +1,73 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isValidDueDate(value) {
+      return value == null
+        || (value is string && value.matches('^\\d{4}-\\d{2}-\\d{2}$'));
+    }
+
+    function isValidTaskFields(data) {
+      return data.keys().hasAll([
+          'userId',
+          'title',
+          'description',
+          'completed',
+          'priority',
+          'dueDate',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId',
+          'title',
+          'description',
+          'completed',
+          'priority',
+          'dueDate',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.userId is string
+        && data.userId.size() > 0
+        && data.title is string
+        && data.title.trim().size() > 0
+        && data.title.size() <= 120
+        && data.description is string
+        && data.description.size() <= 2000
+        && data.completed is bool
+        && data.priority in ['low', 'medium', 'high']
+        && isValidDueDate(data.dueDate);
+    }
+
+    match /tasks/{taskId} {
+      allow read: if isAuthenticated()
+        && resource.data.userId == request.auth.uid;
+
+      allow create: if isAuthenticated()
+        && isValidTaskFields(request.resource.data)
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.completed == false
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+
+      allow update: if isAuthenticated()
+        && resource.data.userId == request.auth.uid
+        && isValidTaskFields(request.resource.data)
+        && request.resource.data.userId == resource.data.userId
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time;
+
+      allow delete: if isAuthenticated()
+        && resource.data.userId == request.auth.uid;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

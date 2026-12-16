@@ -4,6 +4,7 @@ import type { ErrorHandler, Unsubscribe } from '../types/task'
 export const DEMO_USER_EMAIL = 'demo@todoapp.local'
 
 export interface AuthService {
+  readonly isDemo?: boolean
   register(credentials: Credentials): Promise<AuthUser>
   login(credentials: Credentials): Promise<AuthUser>
   logout(): Promise<void>

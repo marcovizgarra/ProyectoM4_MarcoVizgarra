@@ -1,14 +1,32 @@
 # Estado de implementación
-Fecha: 2026-12-16. Etapa actual: 2.1 (Bloque B — Firebase Auth real) — implementada en `feat/stage-2-1-firebase-auth`, pendiente de verificación manual con cuenta de prueba en Firebase y aprobación del usuario.
-Bloque A (1.1–1.7) completado y commiteado hasta `0fc4c41` (`refactor/stage-1-7-frontend-audit`, pusheado a `origin`). En `feat/stage-2-1-firebase-auth` se integró Firebase Authentication real desacoplado por `AuthService`, manteniendo `MockTaskService` (hasta 2.2) y `MockEmailService` (hasta 2.4).
+Fecha: 2026-12-16. Etapa actual: 2.2 (Bloque B — Cloud Firestore real, `onSnapshot` y reglas de propietario iniciales) — implementada en `feat/stage-2-2-firestore-tasks`, pendiente de publicación de reglas en Firebase Console, prueba real en dos sesiones y aprobación del usuario.
+Bloque A (1.1–1.7) completado (`0fc4c41`). Etapa 2.1 commiteada y pusheada (`f48bef1`, Firebase Auth real verificado por el usuario con su `.env` local). En `feat/stage-2-2-firestore-tasks` se implementó `FirestoreTaskService` en tiempo real (`onSnapshot`) y `firestore.rules` estrictas por propietario.
 
 | Etapa | Estado |
 |---|---|
 | 1.0 | Integrada en `main` (`d68ab26`) |
-| 1.1–1.7 | Completadas en ramas del Bloque A (`0fc4c41` pusheada en `origin`) |
-| 2.1 | Implementada en `feat/stage-2-1-firebase-auth`; build/lint/audit/tests (53/53) en verde; pendiente prueba real con `.env` y aprobación humana |
-| 2.2–2.4 | Pendientes (Bloque B) |
+| 1.1–1.7 | Completadas en ramas del Bloque A (`0fc4c41`) |
+| 2.1 | Commiteada y pusheada (`f48bef1`); login real verificado por el usuario en Firebase Auth |
+| 2.2 | Verificada en Firestore real por el usuario (`firestore.rules` publicadas, CRUD y `onSnapshot` en dos pantallas); lista para commit en `feat/stage-2-2-firestore-tasks` |
+| 2.3–2.4 | Pendientes (Bloque B) |
 | 3.1–3.3 | Pendientes (Bloque C) |
+
+## Registro Etapa 2.2
+- **Fecha, rama/commit, etapa:** 2026-12-16 · rama `feat/stage-2-2-firestore-tasks` (creada desde `feat/stage-2-1-firebase-auth` `f48bef1`, sin commit aún) · Etapa 2.2.
+- **Cambios y decisiones:**
+  - `firestore.rules`: reglas iniciales estrictas por propietario desde la primera conexión (denegación por defecto, `request.auth != null`, `read`/`delete` solo si `resource.data.userId == request.auth.uid`, `create` validando `request.resource.data.userId == request.auth.uid`, `update` exigiendo inmutabilidad de `userId` y `createdAt`, validación de campos permitidos, longitudes 1–120 y ≤2000, prioridad enum, `dueDate` nullable `YYYY-MM-DD` y `request.time`).
+  - `src/services/firebase/firestoreTaskService.ts`: adaptador real de `TaskService` sobre colección `tasks` con consulta `where('userId', '==', userId)`, `onSnapshot` con cleanup, `addDoc`/`updateDoc`/`deleteDoc`, `serverTimestamp()`, conversión de `Timestamp` a ISO con tolerancia a timestamps pendientes (`null`) y traducción de errores (`permission-denied`, `unavailable`, etc.) sin causar logout.
+  - `src/services/index.ts`: selecciona `createFirestoreTaskService()` cuando `hasFirebaseClientConfig()` es `true` (`taskMode: 'firestore'`) y mantiene `MockTaskService` como fallback en entornos sin `.env`.
+  - Mejora de determinismo en tests: agregada propiedad opcional `readonly isDemo?: boolean` en `AuthService` (`true` en `MockAuthService`, `false` en `FirebaseAuthService`) para que `AuthProvider` no dependa del `.env` local al ejecutar pruebas con mocks.
+- **Comandos, resultados y pruebas manuales:**
+  - `npm run build` (`tsc -b && vite build`) → exit code `0` (100 módulos transformados; aviso esperado de chunk >500kB al incluir Firestore SDK).
+  - `npm run lint` (`eslint .`) → exit code `0` (0 errores/advertencias).
+  - `npm audit` → exit code `0` (0 vulnerabilidades).
+  - `npm run test` (`vitest run`) → exit code `0` (15 archivos de prueba, 57/57 tests aprobados, incluyendo `tests/services/firestoreTaskService.test.ts`).
+  - Prueba manual con Firestore real: **verificada por el usuario** tras crear la base `(default)` en modo producción, publicar `firestore.rules` en Firebase Console y comprobar CRUD, persistencia y sincronización automática por `onSnapshot` entre dos pantallas simultáneamente.
+- **Limitaciones y pendientes:**
+  - Próxima etapa: **2.3 (Reglas de seguridad y pruebas con Emulator/rules-unit-testing)**.
+- **Aprobación del usuario:** Aprobada por el usuario (2026-12-16).
 
 ## Registro Etapa 2.1
 - **Fecha, rama/commit, etapa:** 2026-12-16 · rama `feat/stage-2-1-firebase-auth` (creada desde `refactor/stage-1-7-frontend-audit` `0fc4c41`, sin commit aún) · Etapa 2.1.

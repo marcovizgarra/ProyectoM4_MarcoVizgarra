@@ -83,6 +83,15 @@ Este archivo registra hechos y reflexiones, no inventar revisiones, resultados n
 - **Pruebas reales y errores/correcciones:** En el primer build `tsc -b` señaló `ImportMetaEnv` sin las claves `VITE_FIREBASE_*` y JSX en archivo `.ts`; se agregó `src/vite-env.d.ts` y se renombró el test a `firebaseAuthService.test.tsx`. Tras eso, `npm run build`, `npm run lint`, `npm audit` (0 vulnerabilidades) y `npm run test` (14 archivos, 53/53 tests) finalizaron con exit code `0`.
 - **Aprendizaje y pendientes:** Pendiente prueba manual del usuario contra Firebase Auth real (tras crear `.env` local con las 6 variables `VITE_FIREBASE_*`), revisión humana y autorización de commit antes de pasar a Firestore (Etapa 2.2).
 
+## 2026-12-16 — Antigravity / Etapa 2.2
+- **Fecha / herramienta / etapa:** 2026-12-16 / Antigravity / Etapa 2.2 (Cloud Firestore real, `onSnapshot` y reglas de propietario iniciales).
+- **Solicitud y contexto:** El usuario confirmó que el login real con Firebase Authentication funciona con su usuario de prueba en `.env` y aprobó el plan de la Etapa 2.2 en `feat/stage-2-2-firestore-tasks`.
+- **Propuesta de IA:** Crear `firestore.rules` estrictas por propietario desde la primera conexión, implementar `firestoreTaskService.ts` (`where('userId', '==', userId)`, `onSnapshot` con cleanup, `serverTimestamp()` y manejo de timestamps pendientes), conectarlo en `src/services/index.ts` y cubrirlo con pruebas unitarias mockeadas.
+- **Decisión humana y justificación:** El usuario aprobó el plan sin cambios.
+- **Código revisado y explicación propia:** Pendiente de revisión y notas propias del usuario.
+- **Pruebas reales y errores/correcciones:** Al correr `vitest run` con `.env` ya presente en disco, `AuthFlow.test.tsx` detectó que `AuthProvider` leía `authMode === 'firebase'` incluso con `MockAuthService` inyectado; se agregó `isDemo?: boolean` en `AuthService` (`true` en mock, `false` en Firebase) para aislar el modo en `AuthProvider`. Tras ajustar también un tipado de callback en el test de Firestore, `npm run build`, `npm run lint`, `npm audit` (0 vulnerabilidades) y `npm run test` (15 archivos, 57/57 tests) pasaron con exit code `0`.
+- **Aprendizaje y pendientes:** El usuario creó la base Firestore `(default)` en modo producción, publicó `firestore.rules`, confirmó el rechazo `permission-denied` previo a publicar y luego verificó CRUD y sincronización en vivo con `onSnapshot` entre dos pantallas. Aprobado el cierre de la Etapa 2.2 para pasar a la Etapa 2.3.
+
 ## Plantilla por intervención
 Fecha / herramienta / etapa:
 Solicitud y contexto:

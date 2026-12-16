@@ -25,9 +25,10 @@ function getErrorMessage(error: unknown, fallback: string): string {
 
 export function AuthProvider({
   service = defaultAuthService,
-  isDemoMode = authMode === 'mock',
+  isDemoMode,
   children,
 }: AuthProviderProps) {
+  const resolvedDemoMode = isDemoMode ?? service.isDemo ?? authMode === 'mock'
   const [snapshot, setSnapshot] = useState<AuthSnapshot>({
     resolved: false,
     user: null,
@@ -124,7 +125,7 @@ export function AuthProvider({
     loading: !snapshot.resolved,
     error: snapshot.error,
     isSubmitting,
-    isDemoMode,
+    isDemoMode: resolvedDemoMode,
     login,
     register,
     logout,

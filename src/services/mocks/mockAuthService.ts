@@ -162,6 +162,7 @@ export function createMockAuthService(options: MockAuthServiceOptions = {}): Aut
   }
 
   return {
+    isDemo: true,
     subscribe(onChange: (user: AuthUser | null) => void, onError: ErrorHandler): Unsubscribe {
       let active = true
       const wrappedListener: AuthListener = (user) => {
