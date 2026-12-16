@@ -91,16 +91,134 @@ describe('DashboardPage — layout responsive y CRUD mock (Etapas 1.2 y 1.3)', (
     expect(progressRegion).toHaveTextContent('Progreso general - 7 de 12 tareas completadas')
     expect(progressRegion).toHaveTextContent('58%')
 
-    // Controles de etapas 1.4–1.6 siguen claramente inactivos
-    expect(screen.getByRole('button', { name: /^todas$/i })).toBeDisabled()
-    expect(screen.getByRole('button', { name: /^pendientes$/i })).toBeDisabled()
-    expect(screen.getByRole('button', { name: /^completadas$/i })).toBeDisabled()
+    // Controles de etapas 1.5–1.6 siguen claramente inactivos; filtros y orden ya están activos en 1.4
+    expect(screen.getByRole('button', { name: /^todas$/i })).toBeEnabled()
+    expect(screen.getByRole('button', { name: /^pendientes$/i })).toBeEnabled()
+    expect(screen.getByRole('button', { name: /^completadas$/i })).toBeEnabled()
+    expect(screen.getByLabelText(/ordenar por/i)).toBeEnabled()
     expect(screen.getByRole('button', { name: /enviar resumen por email/i })).toBeDisabled()
     expect(screen.getByRole('button', { name: /menú de usuario/i })).toBeDisabled()
     expect(screen.queryByRole('button', { name: /notificaciones/i })).not.toBeInTheDocument()
 
-    // + Nueva tarea ahora está activo en 1.3
+    // + Nueva tarea está activo desde 1.3
     expect(screen.getByRole('button', { name: /\+ nueva tarea/i })).toBeEnabled()
+  })
+
+  it('filtra tareas sin alterar totales ni progreso, ordena por prioridad y maneja estado vacío filtrado', async () => {
+    const user = userEvent.setup()
+    const service = createSeededService()
+    render(<DashboardPage service={service} todayLocal="2026-12-15" />)
+
+    const listRegion = screen.getByRole('region', { name: /lista de tareas/i })
+    await waitFor(() => {
+      expect(within(listRegion).getAllByRole('article')).toHaveLength(12)
+    })
+
+    // Filtrar a Pendientes (5) sin alterar totales 12/7/5 ni 58%
+    await user.click(screen.getByRole('button', { name: /^pendientes$/i }))
+    expect(screen.getByRole('button', { name: /^pendientes$/i })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    expect(within(listRegion).getAllByRole('article')).toHaveLength(5)
+
+    const statsRegion = screen.getByRole('region', { name: /resumen de tareas/i })
+    expect(statsRegion).toHaveTextContent('12')
+    expect(statsRegion).toHaveTextContent('7')
+    expect(statsRegion).toHaveTextContent('5')
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '58')
+
+    // Ordenar pendientes por prioridad (Alta antes que Media)
+    await user.selectOptions(screen.getByLabelText(/ordenar por/i), 'priority-desc')
+    const headingsAfterSort = within(listRegion)
+      .getAllByRole('heading', { level: 3 })
+      .map((heading) => heading.textContent)
+    expect(headingsAfterSort.slice(0, 2)).toEqual([
+      'Implementar Firebase Auth',
+      'Integrar Cloud Firestore',
+    ])
+
+    // Filtrar a Completadas (7) manteniendo totales 12/7/5 y 58%
+    await user.click(screen.getByRole('button', { name: /^completadas$/i }))
+    expect(within(listRegion).getAllByRole('article')).toHaveLength(7)
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '58')
+
+    // Estado vacío filtrado: con 1 tarea pendiente, el filtro Completadas ofrece "Ver todas"
+    window.localStorage.clear()
+    const singleService = createMockTaskService()
+    await singleService.create(DEMO_USER_ID, {
+      title: 'Única pendiente',
+      description: '',
+      priority: 'low',
+      dueDate: null,
+    })
+
+    const { unmount } = render(<DashboardPage service={singleService} todayLocal="2026-12-15" />)
+    const allCompletedButtons = screen.getAllByRole('button', { name: /^completadas$/i })
+    await user.click(allCompletedButtons[allCompletedButtons.length - 1])
+
+    expect(await screen.findByText(/no hay tareas completadas/i)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /ver todas/i }))
+    expect(
+      await screen.findByRole('heading', { level: 3, name: 'Única pendiente' }),
+    ).toBeInTheDocument()
+    unmount()
+  })
+
+  it('marca tareas vencidas solo si están pendientes con fecha pasada y soporta títulos largos', async () => {
+    const service = createMockTaskService()
+    const longTitle = 'A'.repeat(120)
+
+    await service.create(DEMO_USER_ID, {
+      title: 'Tarea vencida pendiente',
+      description: 'Debió completarse ayer',
+      priority: 'high',
+      dueDate: '2026-12-14',
+    })
+    await service.create(DEMO_USER_ID, {
+      title: 'Tarea de hoy',
+      description: 'Vence hoy, no vencida',
+      priority: 'medium',
+      dueDate: '2026-12-15',
+    })
+    await service.create(DEMO_USER_ID, {
+      title: longTitle,
+      description: 'Con fecha pasada pero completada',
+      priority: 'low',
+      dueDate: '2026-12-10',
+    })
+
+    const stored = JSON.parse(
+      window.localStorage.getItem(`todoapp:v1:tasks:${DEMO_USER_ID}`) ?? '[]',
+    ) as { id: string; title: string }[]
+    const completedTarget = stored.find((item) => item.title === longTitle)
+    if (completedTarget) {
+      await service.update(DEMO_USER_ID, completedTarget.id, { completed: true })
+    }
+
+    render(<DashboardPage service={service} todayLocal="2026-12-15" />)
+
+    const overdueCard = (
+      await screen.findByRole('heading', { level: 3, name: 'Tarea vencida pendiente' })
+    ).closest('article')
+    expect(overdueCard).not.toBeNull()
+    expect(overdueCard).toHaveTextContent('Vencida · 14 dic.')
+
+    const todayCard = screen
+      .getByRole('heading', { level: 3, name: 'Tarea de hoy' })
+      .closest('article')
+    expect(todayCard).not.toBeNull()
+    expect(todayCard).toHaveTextContent('15 dic.')
+    expect(todayCard).not.toHaveTextContent('Vencida')
+
+    const completedLongCard = screen
+      .getByRole('heading', { level: 3, name: longTitle })
+      .closest('article')
+    expect(completedLongCard).not.toBeNull()
+    expect(completedLongCard).toHaveClass('task-card--done')
+    expect(completedLongCard).toHaveTextContent('Completada')
+    expect(completedLongCard).toHaveTextContent('10 dic.')
+    expect(completedLongCard).not.toHaveTextContent('Vencida')
   })
 
   it('valida título vacío/espacios, permite crear una tarea válida y cancela sin mutar', async () => {

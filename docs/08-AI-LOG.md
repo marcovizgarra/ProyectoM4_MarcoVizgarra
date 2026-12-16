@@ -38,6 +38,15 @@ Este archivo registra hechos y reflexiones, no inventar revisiones, resultados n
 - **Pruebas reales y errores/correcciones:** En la primera corrida `eslint .` reportó 3 errores de la regla `preserve-caught-error` en `src/hooks/useTasks.ts`; se agregó `{ cause: err }` al relanzar errores. Tras la corrección, `npm run build`, `npm run lint` y `npm run test` (6 archivos, 23/23 tests) finalizaron con exit code `0`.
 - **Aprendizaje y pendientes:** Queda pendiente la verificación visual manual del flujo CRUD y persistencia tras recarga en navegador (`npm run dev`), la revisión humana y la autorización del commit.
 
+## 2026-12-15 — Antigravity / Etapa 1.4
+- **Fecha / herramienta / etapa:** 2026-12-15 / Antigravity / Etapa 1.4 (Estadísticas derivadas, filtros, orden por prioridad y vencimientos).
+- **Solicitud y contexto:** Tras commitear la Etapa 1.3 (`c34dd17`), el usuario aprobó avanzar a la Etapa 1.4 en una nueva rama (`feat/stage-1-4-stats-filters`).
+- **Propuesta de IA:** Extraer utilidades puras (`taskStats.ts`, `taskFilters.ts`, `isTaskOverdue` por día local en `date.ts`), activar filtros `Todas/Pendientes/Completadas` y selector de orden estable (`Recientes`, `Prioridad`, `Vencimiento`) en `TasksToolbar`, resaltar tareas vencidas pendientes con texto explícito «Vencida» en `TaskCard` y agregar estado vacío filtrado con `Ver todas` en `TaskList`, manteniendo totales y progreso derivados sobre todas las tareas.
+- **Decisión humana y justificación:** El usuario aprobó el plan sin cambios.
+- **Código revisado y explicación propia:** Pendiente de revisión y notas propias del usuario.
+- **Pruebas reales y errores/correcciones:** `npm run build`, `npm run lint` y `npm run test` (7 archivos, 30/30 tests incluyendo `taskStatsAndFilters.test.ts` y casos de integración en `DashboardPage.test.tsx`) pasaron al primer intento con exit code `0`.
+- **Aprendizaje y pendientes:** Queda pendiente la verificación visual manual en navegador (`npm run dev`), especialmente el selector de orden en mobile `360px` y zoom `200%`, la revisión humana y la autorización del commit.
+
 ## Plantilla por intervención
 Fecha / herramienta / etapa:
 Solicitud y contexto:

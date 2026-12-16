@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react'
-import type { Task } from '../../types/task'
+import type { DateOnly, Task } from '../../types/task'
+import type { TaskFilter } from '../../utils/taskFilters'
 import { Button } from '../ui/Button'
 import { Card } from '../ui/Card'
 import { TaskCard } from './TaskCard'
@@ -7,11 +8,15 @@ import './TaskList.css'
 
 export interface TaskListProps {
   tasks: readonly Task[]
+  totalTaskCount: number
+  activeFilter: TaskFilter
+  todayLocal?: DateOnly
   loading: boolean
   error: string | null
   pendingTaskIds: ReadonlySet<string>
   onRetry: () => void
   onNewTask: () => void
+  onResetFilter: () => void
   onToggleComplete: (task: Task) => void
   onEditTask: (task: Task) => void
   onDeleteTask: (task: Task) => void
@@ -19,11 +24,15 @@ export interface TaskListProps {
 
 export function TaskList({
   tasks,
+  totalTaskCount,
+  activeFilter,
+  todayLocal,
   loading,
   error,
   pendingTaskIds,
   onRetry,
   onNewTask,
+  onResetFilter,
   onToggleComplete,
   onEditTask,
   onDeleteTask,
@@ -70,7 +79,7 @@ export function TaskList({
     )
   }
 
-  if (tasks.length === 0) {
+  if (totalTaskCount === 0) {
     return (
       <Card padding="none" className="task-list__state">
         <p className="task-list__state-title">Todavía no tenés tareas</p>
@@ -84,12 +93,34 @@ export function TaskList({
     )
   }
 
+  if (tasks.length === 0) {
+    const emptyTitle =
+      activeFilter === 'pending'
+        ? 'No hay tareas pendientes'
+        : 'No hay tareas completadas'
+    const emptyDescription =
+      activeFilter === 'pending'
+        ? '¡Completaste todas tus tareas actuales!'
+        : 'Todavía no marcaste ninguna tarea como completada.'
+
+    return (
+      <Card padding="none" className="task-list__state">
+        <p className="task-list__state-title">{emptyTitle}</p>
+        <p className="task-list__state-text">{emptyDescription}</p>
+        <Button variant="secondary" onClick={onResetFilter}>
+          Ver todas
+        </Button>
+      </Card>
+    )
+  }
+
   return (
     <div className="task-list">
       {tasks.map((task) => (
         <TaskCard
           key={task.id}
           task={task}
+          todayLocal={todayLocal}
           isPending={pendingTaskIds.has(task.id)}
           isMenuOpen={openMenuTaskId === task.id}
           onToggleComplete={onToggleComplete}

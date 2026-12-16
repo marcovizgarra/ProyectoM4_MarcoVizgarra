@@ -1,3 +1,4 @@
+import { calculateTaskStatsFromCounts } from '../../utils/taskStats'
 import { Card } from '../ui/Card'
 import './ProgressSection.css'
 
@@ -8,40 +9,16 @@ export interface ProgressSectionProps {
   detailId: string
 }
 
-function getProgressValues(completed: number, total: number) {
-  if (total <= 0 || completed <= 0) {
-    return {
-      percentage: 0,
-      fillWidth: 0,
-      fillState: 'empty' as const,
-    }
-  }
-
-  if (completed >= total) {
-    return {
-      percentage: 100,
-      fillWidth: 100,
-      fillState: 'complete' as const,
-    }
-  }
-
-  const rawRatio = (completed / total) * 100
-  const percentage = Math.max(1, Math.min(99, Math.round(rawRatio)))
-
-  return {
-    percentage,
-    fillWidth: rawRatio,
-    fillState: 'partial' as const,
-  }
-}
-
 export function ProgressSection({
   completed,
   total,
   isExpanded,
   detailId,
 }: ProgressSectionProps) {
-  const { percentage, fillWidth, fillState } = getProgressValues(completed, total)
+  const { percentage, fillWidth, fillState } = calculateTaskStatsFromCounts(
+    completed,
+    total,
+  )
   const panelClassName = isExpanded
     ? 'progress-panel progress-panel--expanded'
     : 'progress-panel'

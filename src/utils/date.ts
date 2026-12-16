@@ -1,4 +1,4 @@
-import type { DateOnly } from '../types/task'
+import type { DateOnly, Task } from '../types/task'
 
 const DATE_ONLY_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/
 
@@ -39,7 +39,27 @@ export function isValidDateOnly(value: string): value is DateOnly {
   )
 }
 
-export function formatDueDate(dateOnly: DateOnly, referenceYear = new Date().getFullYear()): string {
+export function getTodayLocalDateOnly(now: Date = new Date()): DateOnly {
+  const year = now.getFullYear()
+  const month = String(now.getMonth() + 1).padStart(2, '0')
+  const day = String(now.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
+export function isTaskOverdue(
+  task: Pick<Task, 'completed' | 'dueDate'>,
+  todayLocal: DateOnly = getTodayLocalDateOnly(),
+): boolean {
+  if (task.completed || task.dueDate === null || !isValidDateOnly(task.dueDate)) {
+    return false
+  }
+  return task.dueDate < todayLocal
+}
+
+export function formatDueDate(
+  dateOnly: DateOnly,
+  referenceYear = new Date().getFullYear(),
+): string {
   const match = DATE_ONLY_PATTERN.exec(dateOnly)
   if (!match || !isValidDateOnly(dateOnly)) {
     return dateOnly

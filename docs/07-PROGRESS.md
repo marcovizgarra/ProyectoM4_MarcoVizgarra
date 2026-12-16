@@ -1,16 +1,36 @@
 # Estado de implementación
-Fecha: 2026-12-15. Etapa actual: 1.3 — implementada en `feat/stage-1-3-mock-tasks`, pendiente de verificación visual manual y aprobación del usuario.
-Base técnica (1.0) en `main` (`d68ab26`), Etapa 1.1 commiteada (`2238af3`) y Etapa 1.2 commiteada (`2d193d8`). En `feat/stage-1-3-mock-tasks` se implementaron tipos de dominio, validación, `MockTaskService` con persistencia versionada por `uid`, punto de composición, hook `useTasks`, CRUD completo con modales accesibles, toggle y estados de carga/error/vacío. Sin filtros funcionales (1.4), auth mock (1.5), email mock (1.6) ni servicios reales todavía.
+Fecha: 2026-12-15. Etapa actual: 1.4 — implementada en `feat/stage-1-4-stats-filters`, pendiente de verificación visual manual y aprobación del usuario.
+Base técnica (1.0) en `main` (`d68ab26`), Etapas 1.1 (`2238af3`), 1.2 (`2d193d8`) y 1.3 (`c34dd17`) commiteadas en sus ramas respectivas. En `feat/stage-1-4-stats-filters` se incorporaron estadísticas derivadas en `src/utils/taskStats.ts`, filtros funcionales (`Todas/Pendientes/Completadas`), orden estable (`Recientes`, `Prioridad`, `Vencimiento`), detección de vencimientos por día local y estado vacío filtrado. Sin auth mock (1.5), email mock (1.6) ni servicios reales todavía.
 
 | Etapa | Estado |
 |---|---|
 | 1.0 | Integrada en `main` (`d68ab26`) |
 | 1.1 | Commiteada en `feat/stage-1-1-design-system` (`2238af3`) |
 | 1.2 | Commiteada en `feat/stage-1-2-dashboard-layout` (`2d193d8`) |
-| 1.3 | Implementada en `feat/stage-1-3-mock-tasks`; build/lint/tests en verde; pendiente verificación visual en navegador y aprobación humana |
-| 1.4–1.7 | Pendientes |
+| 1.3 | Commiteada en `feat/stage-1-3-mock-tasks` (`c34dd17`) |
+| 1.4 | Implementada en `feat/stage-1-4-stats-filters`; build/lint/tests en verde; pendiente verificación visual en navegador y aprobación humana |
+| 1.5–1.7 | Pendientes |
 | 2.1–2.4 | Pendientes |
 | 3.1–3.3 | Pendientes |
+
+## Registro Etapa 1.4
+- **Fecha, rama/commit, etapa:** 2026-12-15 · rama `feat/stage-1-4-stats-filters` (creada desde `feat/stage-1-3-mock-tasks` `c34dd17`, sin commit aún) · Etapa 1.4.
+- **Cambios y decisiones:**
+  - `src/utils/taskStats.ts`: derivación pura `calculateTaskStats` / `calculateTaskStatsFromCounts` con reglas `0%` si `total=0`, `1–99%` sin redondear a `100%` con tareas pendientes y `100%` sólido al completar todas. Reutilizada en `ProgressSection` y `DashboardPage`.
+  - `src/utils/taskFilters.ts`: filtrado (`all`, `pending`, `completed`) y orden inmutable/estable (`created-desc`, `priority-desc` Alta→Media→Baja, `due-asc` con fechas nulas al final).
+  - `src/utils/date.ts`: `getTodayLocalDateOnly` e `isTaskOverdue` comparando por fecha local (solo vencida si pendiente y anterior al día local; hoy y completadas nunca se marcan vencidas).
+  - UI: `TasksToolbar` con filtros activos (`aria-pressed`) y selector compacto de orden responsive; `TaskCard` con indicador accesible «Vencida · {fecha}» en color `#F87171` (sin depender solo del color); `TaskList` con estado vacío diferenciado por filtro y botón `Ver todas`.
+  - `DashboardPage` mantiene únicamente `activeFilter` y `sortBy` como estado local, derivando estadísticas sobre todas las tareas (independientes del filtro) y la lista visible en render.
+- **Comandos, resultados y pruebas manuales:**
+  - `npm run build` (`tsc -b && vite build`) → exit code `0` (54 módulos transformados).
+  - `npm run lint` (`eslint .`) → exit code `0` (0 errores/advertencias).
+  - `npm run test` (`vitest run`) → exit code `0` (7 archivos de prueba, 30/30 tests aprobados).
+  - Verificación visual en navegador: pendiente de comprobación manual por el usuario con `npm run dev` (filtros sin alterar totales `12/7/5` ni `58%`, selector de orden en mobile 360px sin overflow, vencidas vs completadas, títulos largos y estado vacío filtrado).
+- **Limitaciones y pendientes:**
+  - Verificación visual manual en navegador pendiente (Chrome DevTools no conectado en este entorno).
+  - Aprobación humana de la etapa 1.4 y autorización explícita de commit (`feat: add task statistics and filters`).
+  - Próxima etapa tras aprobación: 1.5 (`MockAuthService`, login/registro/logout, sesión y rutas protegidas, menú usuario).
+- **Aprobación del usuario:** Pendiente.
 
 ## Registro Etapa 1.3
 - **Fecha, rama/commit, etapa:** 2026-12-15 · rama `feat/stage-1-3-mock-tasks` (creada desde `feat/stage-1-2-dashboard-layout` `2d193d8`, sin commit aún) · Etapa 1.3.

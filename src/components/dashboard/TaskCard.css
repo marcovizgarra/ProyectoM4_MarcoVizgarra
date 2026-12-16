@@ -175,6 +175,11 @@
   color: var(--color-text-muted);
 }
 
+.task-card__date--overdue {
+  color: var(--color-danger-text);
+  font-weight: 600;
+}
+
 .task-card__done-label {
   font-size: var(--text-xs);
   color: var(--color-success-text);

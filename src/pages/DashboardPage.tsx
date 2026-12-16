@@ -13,7 +13,13 @@ import { BellIcon, MailIcon, UserIcon } from '../components/ui/Icons'
 import { Modal } from '../components/ui/Modal'
 import { useTasks } from '../hooks/useTasks'
 import { DEMO_USER_ID, taskService as defaultTaskService, type TaskService } from '../services'
-import type { Task, TaskFormValues } from '../types/task'
+import type { DateOnly, Task, TaskFormValues } from '../types/task'
+import {
+  filterAndSortTasks,
+  type TaskFilter,
+  type TaskSort,
+} from '../utils/taskFilters'
+import { calculateTaskStats } from '../utils/taskStats'
 import './DashboardPage.css'
 
 const PROGRESS_DETAIL_ID = 'progress-detail'
@@ -26,13 +32,17 @@ type FormModalState =
 export interface DashboardPageProps {
   userId?: string
   service?: TaskService
+  todayLocal?: DateOnly
 }
 
 export function DashboardPage({
   userId = DEMO_USER_ID,
   service = defaultTaskService,
+  todayLocal,
 }: DashboardPageProps) {
   const [isProgressExpanded, setIsProgressExpanded] = useState(false)
+  const [activeFilter, setActiveFilter] = useState<TaskFilter>('all')
+  const [sortBy, setSortBy] = useState<TaskSort>('created-desc')
   const [formModal, setFormModal] = useState<FormModalState>(null)
   const [deleteTarget, setDeleteTarget] = useState<Task | null>(null)
   const [modalError, setModalError] = useState<string | null>(null)
@@ -68,9 +78,9 @@ export function DashboardPage({
     }
   }, [])
 
-  const total = tasks.length
-  const completed = tasks.filter((task) => task.completed).length
-  const pending = total - completed
+  // Estadísticas siempre derivadas sobre todas las tareas, independientes del filtro activo
+  const stats = calculateTaskStats(tasks)
+  const visibleTasks = filterAndSortTasks(tasks, activeFilter, sortBy)
 
   const handleOpenCreate = () => {
     setModalError(null)
@@ -175,14 +185,22 @@ export function DashboardPage({
               onToggleProgress={() => setIsProgressExpanded((prev) => !prev)}
               progressDetailId={PROGRESS_DETAIL_ID}
             />
-            <StatsCards total={total} completed={completed} pending={pending} />
+            <StatsCards
+              total={stats.total}
+              completed={stats.completed}
+              pending={stats.pending}
+            />
             <ProgressSection
-              completed={completed}
-              total={total}
+              completed={stats.completed}
+              total={stats.total}
               isExpanded={isProgressExpanded}
               detailId={PROGRESS_DETAIL_ID}
             />
             <TasksToolbar
+              activeFilter={activeFilter}
+              onFilterChange={setActiveFilter}
+              sortBy={sortBy}
+              onSortChange={setSortBy}
               onNewTask={handleOpenCreate}
               disableNewTask={loading}
             />
@@ -211,12 +229,16 @@ export function DashboardPage({
         }
       >
         <TaskList
-          tasks={tasks}
+          tasks={visibleTasks}
+          totalTaskCount={tasks.length}
+          activeFilter={activeFilter}
+          todayLocal={todayLocal}
           loading={loading}
           error={error}
           pendingTaskIds={pendingTaskIds}
           onRetry={retry}
           onNewTask={handleOpenCreate}
+          onResetFilter={() => setActiveFilter('all')}
           onToggleComplete={handleToggleComplete}
           onEditTask={handleOpenEdit}
           onDeleteTask={handleOpenDelete}

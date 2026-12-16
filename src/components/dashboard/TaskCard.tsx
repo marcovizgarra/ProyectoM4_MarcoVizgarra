@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
-import type { Priority, Task } from '../../types/task'
-import { formatDueDate } from '../../utils/date'
+import type { DateOnly, Priority, Task } from '../../types/task'
+import { formatDueDate, getTodayLocalDateOnly, isTaskOverdue } from '../../utils/date'
 import { Card } from '../ui/Card'
 import {
   CalendarIcon,
@@ -13,6 +13,7 @@ import './TaskCard.css'
 
 export interface TaskCardProps {
   task: Task
+  todayLocal?: DateOnly
   isPending?: boolean
   isMenuOpen: boolean
   onToggleComplete: (task: Task) => void
@@ -30,6 +31,7 @@ const PRIORITY_LABEL: Record<Priority, string> = {
 
 export function TaskCard({
   task,
+  todayLocal = getTodayLocalDateOnly(),
   isPending = false,
   isMenuOpen,
   onToggleComplete,
@@ -41,6 +43,7 @@ export function TaskCard({
   const menuWrapRef = useRef<HTMLDivElement>(null)
   const priorityLabel = PRIORITY_LABEL[task.priority]
   const dueDateLabel = task.dueDate ? formatDueDate(task.dueDate) : null
+  const overdue = isTaskOverdue(task, todayLocal)
   const cardClassName = task.completed ? 'task-card task-card--done' : 'task-card'
 
   useEffect(() => {
@@ -170,9 +173,15 @@ export function TaskCard({
               <span>{priorityLabel}</span>
             </small>
             {dueDateLabel ? (
-              <small className="task-card__badge task-card__date">
+              <small
+                className={
+                  overdue
+                    ? 'task-card__badge task-card__date task-card__date--overdue'
+                    : 'task-card__badge task-card__date'
+                }
+              >
                 <CalendarIcon size={13} />
-                <span>{dueDateLabel}</span>
+                <span>{overdue ? `Vencida · ${dueDateLabel}` : dueDateLabel}</span>
               </small>
             ) : null}
           </>
