@@ -12,12 +12,16 @@ import { AppShell } from '../components/layout/AppShell'
 import { Button } from '../components/ui/Button'
 import { BellIcon, MailIcon } from '../components/ui/Icons'
 import { Modal } from '../components/ui/Modal'
+import { Toast } from '../components/ui/Toast'
 import { AuthContext } from '../context/authContextValue'
+import { useEmailSummary } from '../hooks/useEmailSummary'
 import { useTasks } from '../hooks/useTasks'
 import {
   DEMO_USER_EMAIL,
   DEMO_USER_ID,
+  emailService as defaultEmailService,
   taskService as defaultTaskService,
+  type EmailService,
   type TaskService,
 } from '../services'
 import type { DateOnly, Task, TaskFormValues } from '../types/task'
@@ -41,6 +45,7 @@ export interface DashboardPageProps {
   userEmail?: string | null
   onLogout?: () => Promise<void>
   service?: TaskService
+  emailService?: EmailService
   todayLocal?: DateOnly
 }
 
@@ -49,6 +54,7 @@ export function DashboardPage({
   userEmail,
   onLogout,
   service = defaultTaskService,
+  emailService = defaultEmailService,
   todayLocal,
 }: DashboardPageProps) {
   const auth = useContext(AuthContext)
@@ -79,6 +85,13 @@ export function DashboardPage({
     toggleTask,
     deleteTask,
   } = useTasks(resolvedUserId, service)
+
+  const {
+    isSending: isSendingEmail,
+    feedback: emailFeedback,
+    sendSummary,
+    dismissFeedback: dismissEmailFeedback,
+  } = useEmailSummary(emailService)
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
@@ -233,12 +246,16 @@ export function DashboardPage({
           <Button
             variant="secondary"
             fullWidth
-            disabled
-            className="dashboard-footer__email"
-            title="Envío de resumen por email disponible en etapa 1.6"
+            disabled={loading || isSendingEmail}
+            aria-busy={isSendingEmail}
+            onClick={() => {
+              void sendSummary()
+            }}
           >
             <MailIcon size={18} />
-            <span>Enviar resumen por email</span>
+            <span>
+              {isSendingEmail ? 'Enviando resumen...' : 'Enviar resumen por email'}
+            </span>
           </Button>
         }
       >
@@ -296,6 +313,15 @@ export function DashboardPage({
         onConfirm={handleConfirmDelete}
         onCancel={handleCloseDelete}
       />
+
+      {emailFeedback ? (
+        <Toast
+          key={emailFeedback.id}
+          variant={emailFeedback.variant}
+          message={emailFeedback.message}
+          onClose={dismissEmailFeedback}
+        />
+      ) : null}
     </>
   )
 }

@@ -5,14 +5,15 @@ import { LoginPage } from './pages/LoginPage'
 import { RegisterPage } from './pages/RegisterPage'
 import { ProtectedRoute } from './routes/ProtectedRoute'
 import { PublicOnlyRoute } from './routes/PublicOnlyRoute'
-import type { AuthService, TaskService } from './services'
+import type { AuthService, EmailService, TaskService } from './services'
 
 export interface AppProps {
   authService?: AuthService
   taskService?: TaskService
+  emailService?: EmailService
 }
 
-function App({ authService, taskService }: AppProps) {
+function App({ authService, taskService, emailService }: AppProps) {
   return (
     <AuthProvider service={authService}>
       <Routes>
@@ -20,7 +21,7 @@ function App({ authService, taskService }: AppProps) {
           path="/"
           element={
             <ProtectedRoute>
-              <DashboardPage service={taskService} />
+              <DashboardPage service={taskService} emailService={emailService} />
             </ProtectedRoute>
           }
         />

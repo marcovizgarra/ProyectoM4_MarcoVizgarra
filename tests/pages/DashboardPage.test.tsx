@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createDemoSeedTasks } from '../../src/data/dashboardFixtures'
 import { DashboardPage } from '../../src/pages/DashboardPage'
-import { DEMO_USER_ID, type TaskService } from '../../src/services'
+import { DEMO_USER_ID, type EmailService, type TaskService } from '../../src/services'
 import { createMockTaskService } from '../../src/services/mocks/mockTaskService'
 
 const readSourceCss = (relativePath: string) =>
@@ -91,13 +91,13 @@ describe('DashboardPage — layout responsive y CRUD mock (Etapas 1.2 y 1.3)', (
     expect(progressRegion).toHaveTextContent('Progreso general - 7 de 12 tareas completadas')
     expect(progressRegion).toHaveTextContent('58%')
 
-    // Controles de etapa 1.6 siguen claramente inactivos; filtros, orden y menú usuario ya están activos
+    // Todos los controles previstos del dashboard están activos en 1.6; la campana sigue siendo solo visual
     expect(screen.getByRole('button', { name: /^todas$/i })).toBeEnabled()
     expect(screen.getByRole('button', { name: /^pendientes$/i })).toBeEnabled()
     expect(screen.getByRole('button', { name: /^completadas$/i })).toBeEnabled()
     expect(screen.getByLabelText(/ordenar por/i)).toBeEnabled()
     expect(screen.getByRole('button', { name: /menú de usuario/i })).toBeEnabled()
-    expect(screen.getByRole('button', { name: /enviar resumen por email/i })).toBeDisabled()
+    expect(screen.getByRole('button', { name: /enviar resumen por email/i })).toBeEnabled()
     expect(screen.queryByRole('button', { name: /notificaciones/i })).not.toBeInTheDocument()
 
     // + Nueva tarea está activo desde 1.3
@@ -389,6 +389,64 @@ describe('DashboardPage — layout responsive y CRUD mock (Etapas 1.2 y 1.3)', (
 
     await user.click(screen.getByRole('button', { name: /reintentar/i }))
     await screen.findByText(/todavía no tenés tareas/i)
+  })
+
+  it('maneja envío simulado de resumen: loading, bloqueo duplicado, toast de éxito y rechazo', async () => {
+    const user = userEvent.setup()
+    const service = createSeededService()
+    let resolveFirst: (() => void) | null = null
+    let rejectSecond: ((error: Error) => void) | null = null
+    let callCount = 0
+
+    const mockEmailService: EmailService = {
+      sendSummary: vi.fn(
+        () =>
+          new Promise<void>((resolve, reject) => {
+            callCount += 1
+            if (callCount === 1) {
+              resolveFirst = resolve
+            } else {
+              rejectSecond = reject
+            }
+          }),
+      ),
+    }
+
+    render(<DashboardPage service={service} emailService={mockEmailService} />)
+
+    await waitFor(() => {
+      expect(screen.getAllByRole('article')).toHaveLength(12)
+    })
+
+    const sendButton = screen.getByRole('button', { name: /enviar resumen por email/i })
+    await user.click(sendButton)
+
+    // En estado loading el botón queda deshabilitado y ocupado; un segundo click no reenvía
+    const sendingButton = screen.getByRole('button', { name: /enviando resumen/i })
+    expect(sendingButton).toBeDisabled()
+    expect(sendingButton).toHaveAttribute('aria-busy', 'true')
+    await user.click(sendingButton)
+    expect(mockEmailService.sendSummary).toHaveBeenCalledTimes(1)
+
+    // Al resolver muestra toast accesible de éxito
+    act(() => {
+      resolveFirst?.()
+    })
+
+    const successToast = await screen.findByRole('status')
+    expect(successToast).toHaveTextContent(/resumen simulado enviado en modo demo/i)
+    await user.click(screen.getByRole('button', { name: /cerrar notificación/i }))
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+
+    // Segundo intento falla y muestra toast de error accesible (role="alert")
+    await user.click(screen.getByRole('button', { name: /enviar resumen por email/i }))
+    act(() => {
+      rejectSecond?.(new Error('Fallo simulado de envío'))
+    })
+
+    const errorToast = await screen.findByRole('alert')
+    expect(errorToast).toHaveTextContent('Fallo simulado de envío')
+    expect(screen.getByRole('button', { name: /enviar resumen por email/i })).toBeEnabled()
   })
 
   it('controla el detalle del progreso en mobile por click y teclado y reinicia al cambiar viewport', async () => {

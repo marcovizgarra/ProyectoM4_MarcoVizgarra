@@ -1,6 +1,6 @@
 # Estado de implementación
-Fecha: 2026-12-15. Etapa actual: 1.5 — implementada en `feat/stage-1-5-mock-auth`, pendiente de verificación visual manual y aprobación del usuario.
-Base técnica (1.0) en `main` (`d68ab26`), Etapas 1.1 (`2238af3`), 1.2 (`2d193d8`), 1.3 (`c34dd17`) y 1.4 (`f06cadb`) commiteadas en sus ramas respectivas. En `feat/stage-1-5-mock-auth` se agregó `react-router-dom`, `MockAuthService` sin persistencia de contraseñas, `AuthProvider`/`useAuth`, rutas protegidas (`ProtectedRoute`, `PublicOnlyRoute`), `LoginPage`, `RegisterPage`, `UserMenu` y aislamiento de tareas por `uid` de sesión. Sin email mock (1.6) ni servicios reales todavía.
+Fecha: 2026-12-16. Etapa actual: 1.6 — implementada en `feat/stage-1-6-mock-email`, pendiente de verificación visual manual y aprobación del usuario.
+Base técnica (1.0) en `main` (`d68ab26`), Etapas 1.1 (`2238af3`), 1.2 (`2d193d8`), 1.3 (`c34dd17`), 1.4 (`f06cadb`) y 1.5 (`5769710`, pusheada a `origin`) commiteadas en sus ramas respectivas. En `feat/stage-1-6-mock-email` se implementaron `EmailService`, `MockEmailService`, `useEmailSummary`, `Toast` accesible y la activación del botón «Enviar resumen por email» con bloqueo contra envíos duplicados y sin correo real. Sin servicios reales todavía (Bloque B).
 
 | Etapa | Estado |
 |---|---|
@@ -9,10 +9,30 @@ Base técnica (1.0) en `main` (`d68ab26`), Etapas 1.1 (`2238af3`), 1.2 (`2d193d8
 | 1.2 | Commiteada en `feat/stage-1-2-dashboard-layout` (`2d193d8`) |
 | 1.3 | Commiteada en `feat/stage-1-3-mock-tasks` (`c34dd17`) |
 | 1.4 | Commiteada en `feat/stage-1-4-stats-filters` (`f06cadb`) |
-| 1.5 | Implementada en `feat/stage-1-5-mock-auth`; build/lint/tests en verde; pendiente verificación visual en navegador y aprobación humana |
-| 1.6–1.7 | Pendientes |
+| 1.5 | Commiteada y pusheada en `feat/stage-1-5-mock-auth` (`5769710`) |
+| 1.6 | Implementada en `feat/stage-1-6-mock-email`; build/lint/tests en verde; pendiente verificación visual en navegador y aprobación humana |
+| 1.7 | Pendiente |
 | 2.1–2.4 | Pendientes |
 | 3.1–3.3 | Pendientes |
+
+## Registro Etapa 1.6
+- **Fecha, rama/commit, etapa:** 2026-12-16 · rama `feat/stage-1-6-mock-email` (creada desde `feat/stage-1-5-mock-auth` `5769710`, sin commit aún) · Etapa 1.6.
+- **Cambios y decisiones:**
+  - Contrato `EmailService` (`src/services/emailService.ts`) con `sendSummary(): Promise<void>` sin aceptar destinatario ni listado arbitrario desde el cliente.
+  - `MockEmailService` (`src/services/mocks/mockEmailService.ts`) configurable por inyección de dependencias (`delayMs`, `shouldFail`, `errorMessage`, `getHasSession`) sin red real ni envío de correo, exportado desde `src/services/index.ts`.
+  - Hook `useEmailSummary` (`src/hooks/useEmailSummary.ts`) con guarda `inFlightRef` para impedir envíos duplicados, protección `isMountedRef` contra actualizaciones tras desmontar y transiciones `idle / loading / success / error`.
+  - Componente accesible `Toast` (`src/components/ui/Toast.tsx` y `Toast.css`): `role="status"` / `aria-live="polite"` en éxito (con aviso claro de modo demo sin correo real), `role="alert"` / `aria-live="assertive"` en error, botón cerrar, auto-cierre con `clearTimeout` en cleanup y soporte `prefers-reduced-motion`.
+  - Botón «Enviar resumen por email» activado en el footer de `DashboardPage` con texto «Enviando resumen...», `disabled` y `aria-busy="true"` durante la operación.
+- **Comandos, resultados y pruebas manuales:**
+  - `npm run build` (`tsc -b && vite build`) → exit code `0` (79 módulos transformados).
+  - `npm run lint` (`eslint .`) → exit code `0` (0 errores/advertencias).
+  - `npm run test` (`vitest run`) → exit code `0` (11 archivos de prueba, 43/43 tests aprobados).
+  - Verificación visual en navegador: pendiente de comprobación manual por el usuario con `npm run dev` (click en «Enviar resumen por email», estado de carga, toast accesible en mobile/desktop, cierre manual y auto-cierre).
+- **Limitaciones y pendientes:**
+  - Verificación visual manual en navegador pendiente (Chrome DevTools no conectado).
+  - Aprobación humana de la etapa 1.6 y autorización explícita de commit (`feat: implement mock email notifications`).
+  - Próxima etapa tras aprobación: 1.7 (Auditoría frontend integral antes del Bloque B).
+- **Aprobación del usuario:** Pendiente.
 
 ## Registro Etapa 1.5
 - **Fecha, rama/commit, etapa:** 2026-12-15 · rama `feat/stage-1-5-mock-auth` (creada desde `feat/stage-1-4-stats-filters` `f06cadb`, sin commit aún) · Etapa 1.5.

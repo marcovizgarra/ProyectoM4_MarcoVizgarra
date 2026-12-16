@@ -56,6 +56,15 @@ Este archivo registra hechos y reflexiones, no inventar revisiones, resultados n
 - **Pruebas reales y errores/correcciones:** `npm ci` devolvió `EPERM` en Windows sobre `rolldown-binding.win32-x64-msvc.node` (bloqueado por un proceso local en uso) y se restauró con `npm install` (0 vulnerabilidades). En tests, el orden de `Tab` en `DashboardPage.test.tsx` pasó a enfocar primero el botón `Menú de usuario` recién habilitado antes del toggle móvil del progreso; se actualizó la prueba. Luego `npm run build`, `npm run lint` y `npm run test` (9 archivos, 38/38 tests) pasaron con exit code `0`.
 - **Aprendizaje y pendientes:** Queda pendiente la verificación visual manual en navegador (`npm run dev`), la revisión del usuario y la autorización del commit.
 
+## 2026-12-16 — Antigravity / Etapa 1.6
+- **Fecha / herramienta / etapa:** 2026-12-16 / Antigravity / Etapa 1.6 (`MockEmailService`, estados y toasts).
+- **Solicitud y contexto:** Tras commitear y pushear la Etapa 1.5 (`5769710`), el usuario aprobó avanzar con la Etapa 1.6 en la nueva rama `feat/stage-1-6-mock-email`.
+- **Propuesta de IA:** Implementar el contrato `EmailService`, `MockEmailService` determinístico sin red ni correo real, hook `useEmailSummary` con guarda contra envíos duplicados, componente accesible `Toast` (`role="status"` / `role="alert"` + auto-cierre con cleanup) y activar el botón del footer en `DashboardPage`.
+- **Decisión humana y justificación:** El usuario aprobó el plan sin cambios.
+- **Código revisado y explicación propia:** Pendiente de revisión y notas propias del usuario.
+- **Pruebas reales y errores/correcciones:** `npm run build`, `npm run lint` y `npm run test` (11 archivos, 43/43 tests incluyendo `mockEmailService.test.ts`, `useEmailSummary.test.tsx` y flujo completo en `DashboardPage.test.tsx`) finalizaron al primer intento con exit code `0`.
+- **Aprendizaje y pendientes:** Queda pendiente la verificación visual manual en navegador (`npm run dev`), la revisión humana y la autorización del commit antes de pasar a la auditoría frontend (Etapa 1.7).
+
 ## Plantilla por intervención
 Fecha / herramienta / etapa:
 Solicitud y contexto:

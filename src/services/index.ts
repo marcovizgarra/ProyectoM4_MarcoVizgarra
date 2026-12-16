@@ -1,6 +1,8 @@
 import { createDemoSeedTasks } from '../data/dashboardFixtures'
 import { DEMO_USER_EMAIL, type AuthService } from './authService'
+import type { EmailService } from './emailService'
 import { createMockAuthService } from './mocks/mockAuthService'
+import { createMockEmailService } from './mocks/mockEmailService'
 import { createMockTaskService } from './mocks/mockTaskService'
 import { DEMO_USER_ID, type TaskService } from './taskService'
 
@@ -14,4 +16,14 @@ export const taskService: TaskService = createMockTaskService({
   },
 })
 
-export { DEMO_USER_EMAIL, DEMO_USER_ID, type AuthService, type TaskService }
+export const emailService: EmailService = createMockEmailService({
+  delayMs: 350,
+})
+
+export {
+  DEMO_USER_EMAIL,
+  DEMO_USER_ID,
+  type AuthService,
+  type EmailService,
+  type TaskService,
+}
