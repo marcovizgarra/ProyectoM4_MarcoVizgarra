@@ -1,5 +1,6 @@
 import { useId, useState, type FormEvent } from 'react'
-import type { Priority, TaskFormValues } from '../../types/task'
+import type { DateOnly, Priority, TaskFormValues } from '../../types/task'
+import { getDueDateBounds } from '../../utils/date'
 import {
   DESCRIPTION_MAX_LENGTH,
   TITLE_MAX_LENGTH,
@@ -12,6 +13,7 @@ import './TaskForm.css'
 
 export interface TaskFormProps {
   initialValues?: TaskFormValues
+  todayLocal?: DateOnly
   submitLabel: string
   isSubmitting: boolean
   submitError?: string | null
@@ -27,19 +29,23 @@ const DEFAULT_VALUES: TaskFormValues = {
 }
 
 export function TaskForm({
-  initialValues = DEFAULT_VALUES,
+  initialValues,
+  todayLocal,
   submitLabel,
   isSubmitting,
   submitError = null,
   onSubmit,
   onCancel,
 }: TaskFormProps) {
+  const resolvedInitial = initialValues ?? DEFAULT_VALUES
+  const isEditing = initialValues !== undefined
   const idPrefix = useId()
-  const [title, setTitle] = useState(initialValues.title)
-  const [description, setDescription] = useState(initialValues.description)
-  const [priority, setPriority] = useState<Priority>(initialValues.priority)
-  const [dueDate, setDueDate] = useState(initialValues.dueDate ?? '')
+  const [title, setTitle] = useState(resolvedInitial.title)
+  const [description, setDescription] = useState(resolvedInitial.description)
+  const [priority, setPriority] = useState<Priority>(resolvedInitial.priority)
+  const [dueDate, setDueDate] = useState(resolvedInitial.dueDate ?? '')
   const [errors, setErrors] = useState<TaskFormErrors>({})
+  const dueDateBounds = getDueDateBounds(todayLocal)
 
   const titleInputId = `${idPrefix}-title`
   const titleErrorId = `${idPrefix}-title-error`
@@ -59,7 +65,10 @@ export function TaskForm({
       dueDate: dueDate.trim() === '' ? null : dueDate.trim(),
     }
 
-    const validationErrors = validateTaskFormValues(candidate)
+    const validationErrors = validateTaskFormValues(candidate, {
+      todayLocal,
+      originalDueDate: isEditing ? resolvedInitial.dueDate : undefined,
+    })
     if (hasTaskFormErrors(validationErrors)) {
       setErrors(validationErrors)
       return
@@ -154,6 +163,8 @@ export function TaskForm({
             type="date"
             className="task-form__input"
             value={dueDate}
+            min={dueDateBounds.min}
+            max={dueDateBounds.max}
             disabled={isSubmitting}
             aria-invalid={Boolean(errors.dueDate)}
             aria-describedby={errors.dueDate ? dueDateErrorId : undefined}

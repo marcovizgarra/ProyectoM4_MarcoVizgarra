@@ -248,8 +248,52 @@ describe('Firestore Security Rules — Etapa 2.3', () => {
       ),
     )
 
-    // Colección fuera de /tasks denegada
+    // Colección fuera de /tasks denegada (incluida la colección server-only rateLimits)
     await assertFails(setDoc(doc(db, 'users', 'user-a'), { email: 'a@test.com' }))
+    await assertFails(
+      setDoc(doc(db, 'rateLimits', 'ses_verify_send_user_user-a'), {
+        namespace: 'ses_verify_send',
+        scope: 'user',
+        timestamps: [],
+        updatedAtMs: 0,
+      }),
+    )
+    await assertFails(getDoc(doc(db, 'rateLimits', 'ses_verify_send_global')))
+    await assertFails(getDocs(collection(db, 'rateLimits')))
+  })
+
+  it('deniega lectura, escritura, actualización y borrado de la colección server-only rateLimits a clientes autenticados y anónimos', async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      const adminDb = context.firestore()
+      await setDoc(doc(adminDb, 'rateLimits', 'ses_verify_send_user_user-a'), {
+        namespace: 'ses_verify_send',
+        scope: 'user',
+        timestamps: [1_700_000_000_000],
+        updatedAtMs: 1_700_000_000_000,
+      })
+      await setDoc(doc(adminDb, 'rateLimits', 'ses_summary_send_global'), {
+        namespace: 'ses_summary_send',
+        scope: 'global',
+        timestamps: [1_700_000_000_000],
+        updatedAtMs: 1_700_000_000_000,
+      })
+    })
+
+    const unauthDb = testEnv.unauthenticatedContext().firestore()
+    const authDb = testEnv.authenticatedContext('user-a').firestore()
+
+    for (const db of [unauthDb, authDb]) {
+      await assertFails(getDoc(doc(db, 'rateLimits', 'ses_verify_send_user_user-a')))
+      await assertFails(getDoc(doc(db, 'rateLimits', 'ses_summary_send_global')))
+      await assertFails(getDocs(collection(db, 'rateLimits')))
+      await assertFails(
+        updateDoc(doc(db, 'rateLimits', 'ses_verify_send_user_user-a'), {
+          timestamps: [],
+        }),
+      )
+      await assertFails(deleteDoc(doc(db, 'rateLimits', 'ses_verify_send_user_user-a')))
+      await assertFails(deleteDoc(doc(db, 'rateLimits', 'ses_summary_send_global')))
+    }
   })
 
   it('sincroniza cambios en tiempo real entre dos sesiones del propietario y detiene avisos tras unsubscribe', async () => {

@@ -1,10 +1,16 @@
 import type {
   CreateTaskInput,
+  DateOnly,
   Priority,
   TaskFormValues,
   UpdateTaskInput,
 } from '../types/task'
-import { isValidDateOnly } from './date'
+import {
+  checkDueDateRange,
+  getTodayLocalDateOnly,
+  isValidDateOnly,
+  MAX_DUE_DATE_YEARS,
+} from './date'
 
 export const TITLE_MAX_LENGTH = 120
 export const DESCRIPTION_MAX_LENGTH = 2000
@@ -18,11 +24,49 @@ export interface TaskFormErrors {
   dueDate?: string
 }
 
+export interface DueDateValidationOptions {
+  readonly todayLocal?: DateOnly
+  readonly originalDueDate?: DateOnly | null
+}
+
 export function isValidPriority(value: unknown): value is Priority {
   return typeof value === 'string' && VALID_PRIORITIES.includes(value as Priority)
 }
 
-export function validateTaskFormValues(values: TaskFormValues): TaskFormErrors {
+export function validateDueDate(
+  dueDate: string | null,
+  options: DueDateValidationOptions = {},
+): string | undefined {
+  if (dueDate === null || dueDate.trim() === '') {
+    return undefined
+  }
+
+  const trimmed = dueDate.trim()
+  if (!isValidDateOnly(trimmed)) {
+    return 'Ingresá una fecha de vencimiento válida en el calendario (AAAA-MM-DD).'
+  }
+
+  // Permite editar o completar tareas vencidas conservando su fecha original sin forzar cambios.
+  if (options.originalDueDate !== undefined && trimmed === options.originalDueDate) {
+    return undefined
+  }
+
+  const today = options.todayLocal ?? getTodayLocalDateOnly()
+  const rangeResult = checkDueDateRange(trimmed, today)
+  if (rangeResult === 'too_early') {
+    return 'La fecha de vencimiento no puede ser anterior a hoy.'
+  }
+  if (rangeResult === 'too_late') {
+    return `La fecha de vencimiento no puede superar los ${MAX_DUE_DATE_YEARS} años desde hoy.`
+  }
+
+  return undefined
+}
+
+export function validateTaskFormValues(
+  values: TaskFormValues,
+  options: DueDateValidationOptions = {},
+): TaskFormErrors {
   const errors: TaskFormErrors = {}
   const trimmedTitle = values.title.trim()
 
@@ -40,10 +84,9 @@ export function validateTaskFormValues(values: TaskFormValues): TaskFormErrors {
     errors.priority = 'Seleccioná una prioridad válida.'
   }
 
-  if (values.dueDate !== null && values.dueDate !== '') {
-    if (!isValidDateOnly(values.dueDate)) {
-      errors.dueDate = 'Ingresá una fecha de vencimiento válida (AAAA-MM-DD).'
-    }
+  const dueDateError = validateDueDate(values.dueDate, options)
+  if (dueDateError) {
+    errors.dueDate = dueDateError
   }
 
   return errors
@@ -53,7 +96,10 @@ export function hasTaskFormErrors(errors: TaskFormErrors): boolean {
   return Object.values(errors).some(Boolean)
 }
 
-export function normalizeCreateTaskInput(values: CreateTaskInput): CreateTaskInput {
+export function normalizeCreateTaskInput(
+  values: CreateTaskInput,
+  options: Pick<DueDateValidationOptions, 'todayLocal'> = {},
+): CreateTaskInput {
   const normalizedDueDate =
     values.dueDate === null || values.dueDate.trim() === '' ? null : values.dueDate.trim()
 
@@ -64,7 +110,7 @@ export function normalizeCreateTaskInput(values: CreateTaskInput): CreateTaskInp
     dueDate: normalizedDueDate,
   }
 
-  const errors = validateTaskFormValues(candidate)
+  const errors = validateTaskFormValues(candidate, { todayLocal: options.todayLocal })
   if (hasTaskFormErrors(errors)) {
     const firstMessage =
       errors.title ?? errors.description ?? errors.priority ?? errors.dueDate ?? 'Datos de tarea inválidos.'
@@ -74,7 +120,10 @@ export function normalizeCreateTaskInput(values: CreateTaskInput): CreateTaskInp
   return candidate
 }
 
-export function normalizeUpdateTaskInput(values: UpdateTaskInput): UpdateTaskInput {
+export function normalizeUpdateTaskInput(
+  values: UpdateTaskInput,
+  options: DueDateValidationOptions = {},
+): UpdateTaskInput {
   const rawRecord = values as Record<string, unknown>
   if ('id' in rawRecord || 'userId' in rawRecord || 'createdAt' in rawRecord) {
     throw new Error('No se permite modificar id, userId ni createdAt de una tarea.')
@@ -112,8 +161,9 @@ export function normalizeUpdateTaskInput(values: UpdateTaskInput): UpdateTaskInp
       normalized.dueDate = null
     } else {
       const trimmedDate = values.dueDate.trim()
-      if (!isValidDateOnly(trimmedDate)) {
-        throw new Error('Ingresá una fecha de vencimiento válida (AAAA-MM-DD).')
+      const dueDateError = validateDueDate(trimmedDate, options)
+      if (dueDateError) {
+        throw new Error(dueDateError)
       }
       normalized.dueDate = trimmedDate
     }

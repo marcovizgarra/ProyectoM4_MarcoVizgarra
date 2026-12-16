@@ -1,19 +1,37 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
+import { ConfigurationErrorView } from './components/ui/ConfigurationErrorView'
 import { AuthProvider } from './context/AuthContext'
 import { DashboardPage } from './pages/DashboardPage'
 import { LoginPage } from './pages/LoginPage'
 import { RegisterPage } from './pages/RegisterPage'
 import { ProtectedRoute } from './routes/ProtectedRoute'
 import { PublicOnlyRoute } from './routes/PublicOnlyRoute'
-import type { AuthService, EmailService, TaskService } from './services'
+import {
+  runtimeConfig as defaultRuntimeConfig,
+  type AuthService,
+  type EmailService,
+  type RuntimeConfigResult,
+  type TaskService,
+} from './services'
 
 export interface AppProps {
   authService?: AuthService
   taskService?: TaskService
   emailService?: EmailService
+  runtimeConfig?: RuntimeConfigResult
 }
 
-function App({ authService, taskService, emailService }: AppProps) {
+function App({
+  authService,
+  taskService,
+  emailService,
+  runtimeConfig = defaultRuntimeConfig,
+}: AppProps) {
+  const hasInjectedServices = Boolean(authService || taskService || emailService)
+  if (!hasInjectedServices && runtimeConfig.status === 'error') {
+    return <ConfigurationErrorView configError={runtimeConfig} />
+  }
+
   return (
     <AuthProvider service={authService}>
       <Routes>

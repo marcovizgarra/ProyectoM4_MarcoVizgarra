@@ -228,7 +228,6 @@ export function createMockTaskService(options: MockTaskServiceOptions = {}): Tas
         throw new Error('Se requiere un usuario válido para actualizar una tarea.')
       }
 
-      const normalized = normalizeUpdateTaskInput(values)
       const currentTasks = readTasks(userId)
       const existingIndex = currentTasks.findIndex(
         (task) => task.id === id && task.userId === userId,
@@ -239,6 +238,9 @@ export function createMockTaskService(options: MockTaskServiceOptions = {}): Tas
       }
 
       const existing = currentTasks[existingIndex]
+      const normalized = normalizeUpdateTaskInput(values, {
+        originalDueDate: existing.dueDate,
+      })
       const updatedTask: Task = {
         ...existing,
         ...normalized,

@@ -1,6 +1,7 @@
 import { useContext, useEffect, useState } from 'react'
 import { DeleteTaskModal } from '../components/dashboard/DeleteTaskModal'
 import { EmailSummaryPanel } from '../components/dashboard/EmailSummaryPanel'
+import { NotificationBell } from '../components/dashboard/NotificationBell'
 import { ProgressSection } from '../components/dashboard/ProgressSection'
 import { StatsCards } from '../components/dashboard/StatsCards'
 import { TaskForm } from '../components/dashboard/TaskForm'
@@ -11,7 +12,6 @@ import { WorkspaceHeader } from '../components/dashboard/WorkspaceHeader'
 import { AppHeader } from '../components/layout/AppHeader'
 import { AppShell } from '../components/layout/AppShell'
 import { Button } from '../components/ui/Button'
-import { BellIcon } from '../components/ui/Icons'
 import { Modal } from '../components/ui/Modal'
 import { Toast } from '../components/ui/Toast'
 import { AuthContext } from '../context/authContextValue'
@@ -163,7 +163,15 @@ export function DashboardPage({
       if (formModal.mode === 'create') {
         await createTask(values)
       } else {
-        await updateTask(formModal.task.id, values)
+        const updatePayload =
+          values.dueDate === formModal.task.dueDate
+            ? {
+                title: values.title,
+                description: values.description,
+                priority: values.priority,
+              }
+            : values
+        await updateTask(formModal.task.id, updatePayload)
       }
       setFormModal(null)
     } catch (err) {
@@ -213,9 +221,28 @@ export function DashboardPage({
           <AppHeader
             actions={
               <>
-                <span className="dashboard-header__bell" aria-hidden="true">
-                  <BellIcon size={20} />
-                </span>
+                <NotificationBell
+                  userId={resolvedUserId}
+                  verificationStatus={verificationStatus}
+                  verificationError={verificationError}
+                  isCheckingVerification={isCheckingVerification}
+                  isRequestingVerification={isRequestingVerification}
+                  isSendingAccountVerification={isSendingAccountVerification}
+                  accountVerificationSent={accountVerificationSent}
+                  onRequestVerification={(resend) => {
+                    void requestVerification({ resend })
+                  }}
+                  onCheckVerification={(forceRefresh) => {
+                    void checkVerificationStatus({ forceRefresh, notifyResult: true })
+                  }}
+                  onSendAccountVerification={
+                    auth?.sendAccountVerificationEmail
+                      ? () => {
+                          void sendFirebaseAccountVerification()
+                        }
+                      : undefined
+                  }
+                />
                 <UserMenu
                   email={resolvedEmail}
                   isDemoMode={isDemoAuth}
@@ -318,6 +345,7 @@ export function DashboardPage({
         {formModal ? (
           <TaskForm
             key={formModal.mode === 'edit' ? formModal.task.id : 'create'}
+            todayLocal={todayLocal}
             initialValues={
               formModal.mode === 'edit'
                 ? {

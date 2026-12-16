@@ -1,6 +1,6 @@
 # Estado de implementación
-Fecha: 2026-12-16. Etapa actual: 2.6 (Bloque B — Verificación automática de destinatarios en AWS SES Sandbox) — implementada en `feat/stage-2-6-ses-email-verification`, pendiente de prueba real en Vercel, evaluación del permiso opcional `ses:VerifyEmailIdentity` para reenvío y aprobación humana.
-Etapas 1.0–2.5 completadas y validadas en entorno real (Auth email/contraseña + Google, Firestore + `onSnapshot`, Emulator rules 6/6 y envío real de resumen AWS SES en Vercel).
+Fecha: 2026-12-16. Etapa actual: 2.6 — Mejoras de UX/UI y endurecimiento técnico (`feat/stage-2-6-ux-hardening`, creada desde `bdbc66b`), pendiente de revisión visual manual y aprobación humana.
+Etapas 1.0–2.6 base completadas y validadas en entorno real en Vercel (Auth email/contraseña + Google, Firestore + `onSnapshot`, Emulator rules 7/7, verificación autónoma de destinatarios en AWS SES Sandbox y envío real de resúmenes).
 
 | Etapa | Estado |
 |---|---|
@@ -8,11 +8,48 @@ Etapas 1.0–2.5 completadas y validadas en entorno real (Auth email/contraseña
 | 1.1–1.7 | Completadas en ramas del Bloque A (`0fc4c41`) |
 | 2.1 | Commiteada y pusheada (`f48bef1`); Auth real verificado por el usuario |
 | 2.2 | Commiteada y pusheada (`23a08f3`); Firestore y `onSnapshot` reales verificados por el usuario |
-| 2.3 | Commiteada y pusheada (`34bb26e`); 6/6 tests de reglas reales en Firestore Emulator |
+| 2.3 | Commiteada y pusheada (`34bb26e`); tests de reglas reales en Firestore Emulator |
 | 2.4 | Commiteada y pusheada (`6f0a085`, `968288e`, `011c67a`); envío real AWS SES verificado por el usuario en Vercel |
 | 2.5 | Commiteada y pusheada (`20ba543`); Google Auth validado en entorno real en Vercel |
-| 2.6 | Implementada en `feat/stage-2-6-ses-email-verification`; build/lint/audit/tests (93/93) en verde; pendiente prueba real en Vercel y aprobación humana |
-| 3.1–3.3 | Pendientes (Bloque C) |
+| 2.6 (base) | Commiteada y pusheada (`bdbc66b`); flujo principal de verificación autónoma y envío de resúmenes validado en entorno real en Vercel |
+| 2.6 (UX & hardening) | Implementada en `feat/stage-2-6-ux-hardening`; build/lint/audit (0 vulns)/Vitest (102/102)/Emulator (7/7) en verde; pendiente revisión manual y aprobación humana |
+| 3.1–3.3 | Pendientes (Bloque C — incluye validación avanzada de fechas en `firestore.rules`, evaluación IAM de `ses:VerifyEmailIdentity` y prueba real de reenvío) |
+
+## Registro Etapa 2.6 — Mejoras UX/UI y endurecimiento técnico
+- **Fecha, rama/commit, etapa:** 2026-12-16 · rama `feat/stage-2-6-ux-hardening` (creada desde `bdbc66b`, sin commit aún) · Etapa 2.6 (hardening).
+- **Cambios y decisiones:**
+  - **Sistema de notificaciones en 3 niveles (fuente única `useEmailSummary`):**
+    1. `NotificationBell` (`src/components/dashboard/NotificationBell.tsx` + `.css`) en el header de `DashboardPage`: botón accesible con indicador ámbar, glow suave, animación finita inicial (~4,5 s, sin parpadeo infinito, respetando `prefers-reduced-motion`), panel interactivo con cierre y retorno de foco en `Escape` diferenciando Firebase Auth vs AWS SES, y limpieza automática al verificarse el correo.
+    2. Aviso temporal no bloqueante («Activá los resúmenes por email» / «Verificá tu correo electrónico para poder recibir el resumen de tus tareas.») mostrado una sola vez por sesión/usuario (`sessionStorage` + ref de respaldo), con auto-cierre de ~5 s, cierre manual y ocultación inmediata si el usuario inicia la verificación.
+    3. Aviso persistente compacto en `EmailSummaryPanel` (`Verificar mi correo`, `Comprobar verificación`, `Reenviar correo`, distinción Firebase Auth vs AWS SES y recuperación del botón «Enviar resumen por email» al verificarse).
+  - **Validación dinámica de fechas en cliente y servicios (`src/utils/date.ts`, `src/utils/taskValidation.ts`, `src/components/dashboard/TaskForm.tsx`, `src/pages/DashboardPage.tsx`, `src/services/mocks/mockTaskService.ts`):**
+    - Calendario real (meses de 28/29/30/31 días y bisiestos) + rango dinámico `[hoy, hoy + 5 años]` (con ajuste seguro `29/02 → 28/02` en años destino no bisiestos) aplicado tanto en `min`/`max` de `<input type="date">` como en la validación de datos.
+    - `dueDate` se mantiene opcional (`null`). Al editar o completar tareas ya vencidas sin cambiar `dueDate`, se conserva la fecha original sin forzar cambios.
+    - **Limitación explícita (pendiente para Etapa 3.1):** `firestore.rules` **no fue modificada** en esta rama. Hasta implementar y probar en aislamiento la validación avanzada de fechas en `firestore.rules` durante la etapa 3.1, las restricciones de calendario real y rango `[hoy, hoy + 5 años]` se aplican en el cliente y los servicios frontend, pero **no están garantizadas aún por las reglas actuales de Firestore**.
+  - **Prevención de fallback silencioso a mocks (`src/services/firebase/firebaseConfig.ts`, `src/services/index.ts`, `src/components/ui/ConfigurationErrorView.tsx`, `src/App.tsx`, `src/vite-env.d.ts`):**
+    - `resolveRuntimeConfig()` exige las 6 variables `VITE_FIREBASE_*` completas y un `VITE_FIREBASE_AUTH_DOMAIN` válido (host sin `https://` ni rutas) en producción/Preview de Vercel. Si falta configuración en producción o está incompleta en cualquier entorno, renderiza `ConfigurationErrorView` mostrando solo los nombres de variables faltantes/inválidas (sin exponer valores) en lugar de activar mocks silenciosamente.
+    - El modo demo/mock sigue operativo de forma intencional en desarrollo local sin `.env`, tests o con `VITE_USE_MOCKS=true` fuera de producción.
+  - **Reproducibilidad de `firebase-tools` sin vulnerabilidades (`package.json`):**
+    - Se evaluó instalar `firebase-tools@15.40.0` como `devDependency`, pero agregó 548 paquetes transitivos y **14 vulnerabilidades** (13 moderate, 1 high). Siguiendo el criterio de no introducir vulnerabilidades relevantes, se desinstaló de `devDependencies` (volviendo a **0 vulnerabilidades**) y se fijó la versión exacta en el script `test:rules:emulator` (`npx --yes firebase-tools@15.40.0 emulators:exec ...`), lo cual además protege frente a `firebase-tools@16` (que retirará soporte para Java < 25).
+  - **Seguridad del envío de correos y reglas actuales:**
+    - Verificado sin duplicar código: `SES_REQUIRE_VERIFIED_EMAIL` ya no existe (0 ocurrencias); `api/send-summary.ts` exige siempre `email_verified === true` en Firebase, `VerifiedForSendingStatus === true` en AWS SES y límites persistentes transaccionales en `rateLimits`.
+    - Se agregó prueba explícita en `tests/rules/firestore.rules.test.ts` comprobando contra las reglas actuales (sin modificar `firestore.rules`) que `rateLimits/*` está bloqueada para clientes anónimos y autenticados.
+- **Estado diferenciado — pruebas automatizadas vs pruebas reales en Vercel:**
+  - **Pruebas automatizadas ejecutadas en esta rama (todas exit code `0`):**
+    - `npm run build` (`tsc -b && vite build`) → exit code `0` (107 módulos transformados).
+    - `npm run lint` (`eslint .`) → exit code `0` (0 errores/advertencias).
+    - `npm run test` (`vitest run`) → exit code `0` (**23 archivos, 102/102 tests aprobados**, incluyendo `NotificationBell.test.tsx`, `runtimeConfig.test.tsx`, `verifyEmailEntrypoint.test.ts`, `sendSummaryEntrypoint.test.ts`, validación de fechas y bisiestos).
+    - `npm run test:rules:emulator` (`firebase-tools@15.40.0` + Firestore Emulator) → exit code `0` (**1 archivo, 7/7 tests aprobados**, incluida la protección de `rateLimits/*`).
+    - `npm audit` → exit code `0` (**0 vulnerabilidades**).
+  - **Pruebas reales en Vercel:**
+    - El flujo principal de la etapa 2.6 base (`bdbc66b`: verificación autónoma de destinatario + envío de resúmenes en AWS SES Sandbox) **ya fue comprobado exitosamente por el usuario en Vercel**.
+    - El **reenvío automático de enlaces** mediante `VerifyEmailIdentityCommand` está implementado y cubierto con pruebas unitarias/mocks, pero **aún NO es operativo en producción** hasta evaluar y configurar el permiso IAM opcional `ses:VerifyEmailIdentity` y ejecutar su prueba real (reservado explícitamente para la etapa 3.1).
+    - Las mejoras visuales de `feat/stage-2-6-ux-hardening` (campana, aviso temporal de 5 s, footer actualizado y selector de fechas) quedan pendientes de verificación visual manual del usuario.
+- **Limitaciones y pendientes:**
+  - Verificación visual manual de campana, aviso temporal, footer compacto y selector de fechas en desktop/tablet/mobile (`npm run dev` / Vercel Preview).
+  - **Pendiente explícito para Etapa 3.1:** validación avanzada de fechas en `firestore.rules` probada de manera aislada con el emulador (y posterior republicación en Firebase Console), y evaluación del permiso IAM `ses:VerifyEmailIdentity` + prueba real de reenvío en AWS SES.
+  - Aprobación humana y autorización explícita de commit (`feat: harden email notifications, date validation, and runtime config`).
+- **Aprobación del usuario:** Pendiente.
 
 ## Registro Etapa 2.6
 - **Fecha, rama/commit, etapa:** 2026-12-16 · rama `feat/stage-2-6-ses-email-verification` (creada desde `feat/stage-2-5-google-auth` `20ba543`, sin commit aún) · Etapa 2.6.

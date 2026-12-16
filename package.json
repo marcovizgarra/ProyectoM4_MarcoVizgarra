@@ -10,7 +10,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:rules": "vitest run --config vitest.rules.config.ts",
-    "test:rules:emulator": "npx --yes firebase-tools emulators:exec --project demo-todoapp-rules --only firestore \"npm run test:rules\"",
+    "test:rules:emulator": "npx --yes firebase-tools@15.40.0 emulators:exec --project demo-todoapp-rules --only firestore \"npm run test:rules\"",
     "preview": "vite preview"
   },
   "dependencies": {

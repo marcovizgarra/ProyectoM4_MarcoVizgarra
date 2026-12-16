@@ -16,8 +16,8 @@ Plan operativo de implementación del proyecto. Cada etapa requiere plan aprobad
 | 2.3 | Reglas de seguridad y pruebas | Acceso cruzado denegado, campos válidos, userId inmutable | test: verify firestore security rules |
 | 2.4 | Vercel Function + AWS SES, validación identidad | Correo real, error, autorización y credenciales seguras | feat: send task summaries with aws ses |
 | 2.5 | Autenticación con Google (`GoogleAuthProvider` + `signInWithPopup`) | Botón Google en login/registro, manejo popup/errores, cuentas previas sin duplicación, compatibilidad SES y tests | feat: add google authentication with firebase |
-| 2.6 | Verificación automática de destinatarios en AWS SES Sandbox (`@aws-sdk/client-sesv2` + rate limit persistente) | `/api/verify-email`, comprobación backend en `send-summary`, reenvío no destructivo, panel compacto en footer, tests sin mocks y docs | feat: automate aws ses recipient email verification |
-| 3.1 | Testing integral y seguridad | Regresión, mocks, casos borde, build/lint/tests | test: verify end-to-end project behavior |
+| 2.6 | Verificación automática de destinatarios en AWS SES Sandbox (`@aws-sdk/client-sesv2` + rate limit persistente + mejoras UX/hardening) | `/api/verify-email`, comprobación backend en `send-summary`, notificaciones en 3 niveles, validación dinámica de fechas en cliente, sin fallback silencioso a mocks, `firebase-tools@15.40.0` fijado, tests sin mocks y docs | feat: harden email notifications, date validation, and runtime config |
+| 3.1 | Testing integral y seguridad | Regresión integral, validación avanzada de fechas en `firestore.rules` con Emulator, evaluación de permiso IAM `ses:VerifyEmailIdentity` y prueba real de reenvío, mocks, casos borde, build/lint/tests | test: verify end-to-end project behavior |
 | 3.2 | Deploy Vercel | URL pública, variables, auth CRUD email reales | chore: configure production deployment |
 | 3.3 | README y entrega | Rúbrica contrastada, evidencia, AI log, URL y repo | docs: finalize project documentation |
 

@@ -91,14 +91,14 @@ describe('DashboardPage — layout responsive y CRUD mock (Etapas 1.2 y 1.3)', (
     expect(progressRegion).toHaveTextContent('Progreso general - 7 de 12 tareas completadas')
     expect(progressRegion).toHaveTextContent('58%')
 
-    // Todos los controles previstos del dashboard están activos en 1.6; la campana sigue siendo solo visual
+    // Todos los controles previstos del dashboard (incluida la campana de notificaciones) están activos
     expect(screen.getByRole('button', { name: /^todas$/i })).toBeEnabled()
     expect(screen.getByRole('button', { name: /^pendientes$/i })).toBeEnabled()
     expect(screen.getByRole('button', { name: /^completadas$/i })).toBeEnabled()
     expect(screen.getByLabelText(/ordenar por/i)).toBeEnabled()
+    expect(screen.getByRole('button', { name: /notificaciones/i })).toBeEnabled()
     expect(screen.getByRole('button', { name: /menú de usuario/i })).toBeEnabled()
     expect(screen.getByRole('button', { name: /enviar resumen por email/i })).toBeEnabled()
-    expect(screen.queryByRole('button', { name: /notificaciones/i })).not.toBeInTheDocument()
 
     // + Nueva tarea está activo desde 1.3
     expect(screen.getByRole('button', { name: /\+ nueva tarea/i })).toBeEnabled()
@@ -165,36 +165,48 @@ describe('DashboardPage — layout responsive y CRUD mock (Etapas 1.2 y 1.3)', (
     unmount()
   })
 
-  it('marca tareas vencidas solo si están pendientes con fecha pasada y soporta títulos largos', async () => {
-    const service = createMockTaskService()
+  it('marca tareas vencidas, rechaza fechas pasadas/muy futuras al crear y permite editar o completar una tarea ya vencida sin cambiar su fecha', async () => {
+    const user = userEvent.setup()
     const longTitle = 'A'.repeat(120)
-
-    await service.create(DEMO_USER_ID, {
-      title: 'Tarea vencida pendiente',
-      description: 'Debió completarse ayer',
-      priority: 'high',
-      dueDate: '2026-12-14',
+    const service = createMockTaskService({
+      seedByUserId: {
+        [DEMO_USER_ID]: () => [
+          {
+            id: 'overdue-1',
+            userId: DEMO_USER_ID,
+            title: 'Tarea vencida pendiente',
+            description: 'Debió completarse ayer',
+            completed: false,
+            priority: 'high',
+            dueDate: '2026-12-14',
+            createdAt: '2026-12-10T10:00:00.000Z',
+            updatedAt: '2026-12-10T10:00:00.000Z',
+          },
+          {
+            id: 'today-1',
+            userId: DEMO_USER_ID,
+            title: 'Tarea de hoy',
+            description: 'Vence hoy, no vencida',
+            completed: false,
+            priority: 'medium',
+            dueDate: '2026-12-15',
+            createdAt: '2026-12-10T11:00:00.000Z',
+            updatedAt: '2026-12-10T11:00:00.000Z',
+          },
+          {
+            id: 'done-1',
+            userId: DEMO_USER_ID,
+            title: longTitle,
+            description: 'Con fecha pasada pero completada',
+            completed: true,
+            priority: 'low',
+            dueDate: '2026-12-10',
+            createdAt: '2026-12-10T12:00:00.000Z',
+            updatedAt: '2026-12-10T12:00:00.000Z',
+          },
+        ],
+      },
     })
-    await service.create(DEMO_USER_ID, {
-      title: 'Tarea de hoy',
-      description: 'Vence hoy, no vencida',
-      priority: 'medium',
-      dueDate: '2026-12-15',
-    })
-    await service.create(DEMO_USER_ID, {
-      title: longTitle,
-      description: 'Con fecha pasada pero completada',
-      priority: 'low',
-      dueDate: '2026-12-10',
-    })
-
-    const stored = JSON.parse(
-      window.localStorage.getItem(`todoapp:v1:tasks:${DEMO_USER_ID}`) ?? '[]',
-    ) as { id: string; title: string }[]
-    const completedTarget = stored.find((item) => item.title === longTitle)
-    if (completedTarget) {
-      await service.update(DEMO_USER_ID, completedTarget.id, { completed: true })
-    }
 
     render(<DashboardPage service={service} todayLocal="2026-12-15" />)
 
@@ -219,6 +231,41 @@ describe('DashboardPage — layout responsive y CRUD mock (Etapas 1.2 y 1.3)', (
     expect(completedLongCard).toHaveTextContent('Completada')
     expect(completedLongCard).toHaveTextContent('10 dic.')
     expect(completedLongCard).not.toHaveTextContent('Vencida')
+
+    // Editar título de la tarea ya vencida conservando su fecha original (2026-12-14)
+    await user.click(
+      screen.getByRole('button', { name: /opciones para tarea vencida pendiente/i }),
+    )
+    await user.click(screen.getByRole('menuitem', { name: /editar/i }))
+    const editDialog = screen.getByRole('dialog', { name: /editar tarea/i })
+    const editTitle = within(editDialog).getByLabelText(/título/i)
+    await user.clear(editTitle)
+    await user.type(editTitle, 'Tarea vencida actualizada')
+    await user.click(within(editDialog).getByRole('button', { name: /guardar cambios/i }))
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      expect(
+        screen.getByRole('heading', { level: 3, name: 'Tarea vencida actualizada' }),
+      ).toBeInTheDocument()
+    })
+
+    // Crear tarea con fecha pasada o mayor a 5 años es bloqueado con mensaje claro
+    await user.click(screen.getByRole('button', { name: /\+ nueva tarea/i }))
+    const createDialog = screen.getByRole('dialog', { name: /nueva tarea/i })
+    const dueInput = within(createDialog).getByLabelText(/vencimiento/i)
+    expect(dueInput).toHaveAttribute('min', '2026-12-15')
+    expect(dueInput).toHaveAttribute('max', '2031-12-15')
+
+    await user.type(within(createDialog).getByLabelText(/título/i), 'Fecha fuera de rango')
+    await user.type(dueInput, '2026-12-14')
+    await user.click(within(createDialog).getByRole('button', { name: /crear tarea/i }))
+    expect(within(createDialog).getByRole('alert')).toHaveTextContent(/anterior a hoy/i)
+
+    await user.clear(dueInput)
+    await user.type(dueInput, '2031-12-16')
+    await user.click(within(createDialog).getByRole('button', { name: /crear tarea/i }))
+    expect(within(createDialog).getByRole('alert')).toHaveTextContent(/5 años desde hoy/i)
   })
 
   it('valida título vacío/espacios, permite crear una tarea válida y cancela sin mutar', async () => {
@@ -468,7 +515,9 @@ describe('DashboardPage — layout responsive y CRUD mock (Etapas 1.2 y 1.3)', (
     expect(toggleButton).toHaveAttribute('aria-controls', 'progress-detail')
     expect(progressRegion).not.toHaveClass('progress-panel--expanded')
 
-    // Primer Tab enfoca el menú de usuario (header), segundo Tab el toggle móvil del progreso
+    // Primer Tab enfoca notificaciones, segundo el menú de usuario y tercero el toggle móvil del progreso
+    await user.tab()
+    expect(screen.getByRole('button', { name: /notificaciones/i })).toHaveFocus()
     await user.tab()
     expect(screen.getByRole('button', { name: /menú de usuario/i })).toHaveFocus()
     await user.tab()

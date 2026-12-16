@@ -92,8 +92,8 @@ export function EmailSummaryPanel({
           <MailIcon size={16} />
           <span>
             {accountVerificationSent
-              ? 'Confirmá el enlace en tu correo y comprobá el estado sin cerrar sesión.'
-              : 'Verificá primero el correo de tu cuenta para habilitar los resúmenes.'}
+              ? 'Confirmá el enlace de Firebase en tu correo y comprobá sin cerrar sesión.'
+              : 'Verificá primero el correo de tu cuenta en Firebase para habilitar los resúmenes.'}
           </span>
         </span>
         <div className="email-summary-panel__actions">
@@ -131,7 +131,9 @@ export function EmailSummaryPanel({
       <div className="email-summary-panel">
         <span className="email-summary-panel__info">
           <MailIcon size={16} />
-          <span>Habilitá tu correo en AWS SES para recibir resúmenes por email.</span>
+          <span>
+            Para recibir el resumen de tus tareas por email, necesitás verificar tu dirección de correo.
+          </span>
         </span>
         <div className="email-summary-panel__actions">
           <Button
@@ -140,7 +142,7 @@ export function EmailSummaryPanel({
             disabled={isRequestingVerification || isCheckingVerification}
             onClick={() => onRequestVerification(false)}
           >
-            Habilitar resúmenes
+            Verificar mi correo
           </Button>
         </div>
       </div>
@@ -153,7 +155,7 @@ export function EmailSummaryPanel({
         <span className="email-summary-panel__info">
           <MailIcon size={16} />
           <span>
-            Revisá tu bandeja o spam y confirmá el enlace de AWS SES para recibir resúmenes.
+            Revisá tu bandeja de entrada y confirmá el enlace de verificación. Si no encontrás el correo, revisá la carpeta de spam.
           </span>
         </span>
         <div className="email-summary-panel__actions">
@@ -164,7 +166,7 @@ export function EmailSummaryPanel({
             aria-busy={isCheckingVerification}
             onClick={() => onCheckVerification(false)}
           >
-            {isCheckingVerification ? 'Comprobando...' : 'Comprobar estado'}
+            {isCheckingVerification ? 'Comprobando...' : 'Comprobar verificación'}
           </Button>
           <Button
             variant="ghost"
@@ -172,7 +174,7 @@ export function EmailSummaryPanel({
             disabled={isRequestingVerification || isCheckingVerification}
             onClick={() => onRequestVerification(true)}
           >
-            Reenviar enlace
+            Reenviar correo
           </Button>
         </div>
       </div>
@@ -184,7 +186,9 @@ export function EmailSummaryPanel({
       <div className="email-summary-panel email-summary-panel--notice">
         <span className="email-summary-panel__info">
           <MailIcon size={16} />
-          <span>El enlace de verificación venció. Solicitá uno nuevo para habilitar resúmenes.</span>
+          <span>
+            El enlace de verificación venció. Solicitá uno nuevo para habilitar los resúmenes.
+          </span>
         </span>
         <div className="email-summary-panel__actions">
           <Button
@@ -193,7 +197,7 @@ export function EmailSummaryPanel({
             disabled={isRequestingVerification || isCheckingVerification}
             onClick={() => onRequestVerification(true)}
           >
-            Reenviar enlace
+            Reenviar correo
           </Button>
         </div>
       </div>
@@ -215,7 +219,7 @@ export function EmailSummaryPanel({
             aria-busy={isCheckingVerification}
             onClick={() => onCheckVerification(false)}
           >
-            {isCheckingVerification ? 'Comprobando...' : 'Comprobar estado'}
+            {isCheckingVerification ? 'Comprobando...' : 'Comprobar verificación'}
           </Button>
         </div>
       </div>

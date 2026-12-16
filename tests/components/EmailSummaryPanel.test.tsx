@@ -70,12 +70,12 @@ describe('EmailSummaryPanel y flujo de verificación SES en DashboardPage', () =
     ).toBeInTheDocument()
     await screen.findByText(/todavía no tenés tareas/i)
 
-    // 2. Correo no verificado -> ofrece habilitar resúmenes
+    // 2. Correo no verificado -> ofrece verificar mi correo
     act(() => {
       resolveInitialCheck?.(makeResult('not_verified'))
     })
     const enableButton = await screen.findByRole('button', {
-      name: /habilitar resúmenes/i,
+      name: /verificar mi correo/i,
     })
 
     // 3. Solicitando verificación
@@ -83,19 +83,19 @@ describe('EmailSummaryPanel y flujo de verificación SES en DashboardPage', () =
     expect(screen.getByText(/solicitando verificación en aws ses/i)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /solicitando/i })).toBeDisabled()
 
-    // 4. Verificación pendiente -> muestra instrucciones + comprobar estado + reenviar
+    // 4. Verificación pendiente -> muestra instrucciones + comprobar verificación + reenviar correo
     act(() => {
       resolveRequest?.(makeResult('pending', { verificationSent: true }))
     })
     expect(
-      await screen.findByText(/revisá tu bandeja o spam y confirmá el enlace de aws ses/i),
+      await screen.findByText(/revisá tu bandeja de entrada y confirmá el enlace de verificación/i),
     ).toBeInTheDocument()
     expect(await screen.findByRole('status')).toHaveTextContent(
       /te enviamos un correo de verificación de aws ses/i,
     )
 
     // 5. Usuario confirma enlace en AWS y comprueba estado sin cerrar sesión -> verificado
-    await user.click(screen.getByRole('button', { name: /comprobar estado/i }))
+    await user.click(screen.getByRole('button', { name: /comprobar verificación/i }))
     const sendButton = await screen.findByRole('button', {
       name: /enviar resumen por email/i,
     })
@@ -147,7 +147,7 @@ describe('EmailSummaryPanel y flujo de verificación SES en DashboardPage', () =
 
     // Si backend responde 403 ses_email_pending, el panel vuelve a estado pendiente
     expect(
-      await screen.findByText(/revisá tu bandeja o spam y confirmá el enlace de aws ses/i),
+      await screen.findByText(/revisá tu bandeja de entrada y confirmá el enlace de verificación/i),
     ).toBeInTheDocument()
   })
 
@@ -203,7 +203,7 @@ describe('EmailSummaryPanel y flujo de verificación SES en DashboardPage', () =
     })
     expect(getVerificationStatus).toHaveBeenLastCalledWith({ forceRefreshToken: true })
     expect(
-      await screen.findByRole('button', { name: /habilitar resúmenes/i }),
+      await screen.findByRole('button', { name: /verificar mi correo/i }),
     ).toBeInTheDocument()
   })
 
@@ -226,10 +226,10 @@ describe('EmailSummaryPanel y flujo de verificación SES en DashboardPage', () =
       await screen.findByText(/aws ses reportó un fallo temporal/i),
     ).toBeInTheDocument()
     expect(
-      screen.getByRole('button', { name: /comprobar estado/i }),
+      screen.getByRole('button', { name: /comprobar verificación/i }),
     ).toBeInTheDocument()
     expect(
-      screen.queryByRole('button', { name: /reenviar enlace/i }),
+      screen.queryByRole('button', { name: /reenviar correo/i }),
     ).not.toBeInTheDocument()
 
     // Verifica reglas CSS compactas y responsive para proteger la lista de tareas

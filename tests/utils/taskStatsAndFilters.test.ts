@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import type { Priority, Task } from '../../src/types/task'
-import { getTodayLocalDateOnly, isTaskOverdue } from '../../src/utils/date'
+import {
+  getDueDateBounds,
+  getTodayLocalDateOnly,
+  isTaskOverdue,
+  isValidDateOnly,
+} from '../../src/utils/date'
+import {
+  normalizeCreateTaskInput,
+  normalizeUpdateTaskInput,
+  validateDueDate,
+} from '../../src/utils/taskValidation'
 import {
   filterAndSortTasks,
   filterTasks,
@@ -117,5 +127,79 @@ describe('date — vencimientos por día local', () => {
     expect(isTaskOverdue({ completed: false, dueDate: '2026-12-16' }, today)).toBe(false)
     expect(isTaskOverdue({ completed: true, dueDate: '2026-12-10' }, today)).toBe(false)
     expect(isTaskOverdue({ completed: false, dueDate: null }, today)).toBe(false)
+  })
+
+  it('valida fechas de calendario, bisiestos, rango dinámico [hoy, hoy+5 años] y conservación de fecha vencida al editar', () => {
+    // Calendario y años bisiestos
+    expect(isValidDateOnly('2026-02-31')).toBe(false)
+    expect(isValidDateOnly('2026-02-29')).toBe(false)
+    expect(isValidDateOnly('2026-04-31')).toBe(false)
+    expect(isValidDateOnly('2026-11-31')).toBe(false)
+    expect(isValidDateOnly('2028-02-29')).toBe(true)
+    expect(isValidDateOnly('2000-02-29')).toBe(true)
+    expect(isValidDateOnly('2100-02-29')).toBe(false)
+
+    // Límites dinámicos [hoy, hoy + 5 años] y ajuste de 29/02 bisiesto -> 28/02 no bisiesto
+    expect(getDueDateBounds('2026-12-16')).toEqual({
+      min: '2026-12-16',
+      max: '2031-12-16',
+    })
+    expect(getDueDateBounds('2028-02-29')).toEqual({
+      min: '2028-02-29',
+      max: '2033-02-28',
+    })
+
+    // Opcionalidad y valores límite exactos
+    expect(validateDueDate(null, { todayLocal: '2026-12-16' })).toBeUndefined()
+    expect(validateDueDate('2026-12-16', { todayLocal: '2026-12-16' })).toBeUndefined()
+    expect(validateDueDate('2031-12-16', { todayLocal: '2026-12-16' })).toBeUndefined()
+    expect(validateDueDate('2028-02-29', { todayLocal: '2026-12-16' })).toBeUndefined()
+
+    // Fechas pasadas, excesivamente futuras e inexistentes rechazadas con mensajes claros
+    expect(validateDueDate('2026-12-15', { todayLocal: '2026-12-16' })).toMatch(
+      /anterior a hoy/i,
+    )
+    expect(validateDueDate('2031-12-17', { todayLocal: '2026-12-16' })).toMatch(
+      /5 años desde hoy/i,
+    )
+    expect(validateDueDate('2026-02-31', { todayLocal: '2026-12-16' })).toMatch(
+      /válida en el calendario/i,
+    )
+
+    // Crear rechaza fecha pasada
+    expect(() =>
+      normalizeCreateTaskInput(
+        {
+          title: 'Pasada',
+          description: '',
+          priority: 'medium',
+          dueDate: '2026-12-10',
+        },
+        { todayLocal: '2026-12-16' },
+      ),
+    ).toThrow(/anterior a hoy/i)
+
+    // Editar tarea vencida conservando su fecha original está permitido; cambiarla a otra fecha pasada NO
+    expect(
+      normalizeUpdateTaskInput(
+        { title: 'Editada sin cambiar fecha', dueDate: '2026-12-01' },
+        { todayLocal: '2026-12-16', originalDueDate: '2026-12-01' },
+      ),
+    ).toEqual({ title: 'Editada sin cambiar fecha', dueDate: '2026-12-01' })
+
+    expect(() =>
+      normalizeUpdateTaskInput(
+        { dueDate: '2026-12-02' },
+        { todayLocal: '2026-12-16', originalDueDate: '2026-12-01' },
+      ),
+    ).toThrow(/anterior a hoy/i)
+
+    // Quitar fecha vencida (dueDate = null) o marcar como completada siempre permitido
+    expect(
+      normalizeUpdateTaskInput(
+        { dueDate: null, completed: true },
+        { todayLocal: '2026-12-16', originalDueDate: '2026-12-01' },
+      ),
+    ).toEqual({ dueDate: null, completed: true })
   })
 })

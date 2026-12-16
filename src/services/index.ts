@@ -7,41 +7,110 @@ import type {
   EmailVerificationStatus,
 } from './emailService'
 import { createFirebaseAuthService } from './firebase/firebaseAuthService'
-import { hasFirebaseClientConfig } from './firebase/firebaseConfig'
+import {
+  resolveRuntimeConfig,
+  type RuntimeConfigError,
+  type RuntimeConfigResult,
+} from './firebase/firebaseConfig'
 import { createFirestoreTaskService } from './firebase/firestoreTaskService'
 import { createMockAuthService } from './mocks/mockAuthService'
 import { createMockEmailService } from './mocks/mockEmailService'
 import { createMockTaskService } from './mocks/mockTaskService'
 import { DEMO_USER_ID, type TaskService } from './taskService'
 
-export type AuthMode = 'firebase' | 'mock'
-export type TaskMode = 'firestore' | 'mock'
-export type EmailMode = 'api' | 'mock'
+export type AuthMode = 'firebase' | 'mock' | 'unconfigured'
+export type TaskMode = 'firestore' | 'mock' | 'unconfigured'
+export type EmailMode = 'api' | 'mock' | 'unconfigured'
 
-const firebaseConfigured = hasFirebaseClientConfig()
+export const runtimeConfig: RuntimeConfigResult = resolveRuntimeConfig()
 
-export const authMode: AuthMode = firebaseConfigured ? 'firebase' : 'mock'
-export const taskMode: TaskMode = firebaseConfigured ? 'firestore' : 'mock'
-export const emailMode: EmailMode = firebaseConfigured ? 'api' : 'mock'
+export const authMode: AuthMode =
+  runtimeConfig.status === 'firebase'
+    ? 'firebase'
+    : runtimeConfig.status === 'mock'
+      ? 'mock'
+      : 'unconfigured'
+
+export const taskMode: TaskMode =
+  runtimeConfig.status === 'firebase'
+    ? 'firestore'
+    : runtimeConfig.status === 'mock'
+      ? 'mock'
+      : 'unconfigured'
+
+export const emailMode: EmailMode =
+  runtimeConfig.status === 'firebase'
+    ? 'api'
+    : runtimeConfig.status === 'mock'
+      ? 'mock'
+      : 'unconfigured'
+
+function createUnconfiguredAuthService(error: RuntimeConfigError): AuthService {
+  const reject = () => Promise.reject(new Error(error.message))
+  return {
+    isDemo: false,
+    register: reject,
+    login: reject,
+    loginWithGoogle: reject,
+    logout: reject,
+    subscribe(_onChange, onError) {
+      queueMicrotask(() => {
+        onError(new Error(error.message))
+      })
+      return () => {}
+    },
+  }
+}
+
+function createUnconfiguredTaskService(error: RuntimeConfigError): TaskService {
+  const reject = () => Promise.reject(new Error(error.message))
+  return {
+    subscribe(_userId, _onChange, onError) {
+      queueMicrotask(() => {
+        onError(new Error(error.message))
+      })
+      return () => {}
+    },
+    create: reject,
+    update: reject,
+    remove: reject,
+  }
+}
+
+function createUnconfiguredEmailService(error: RuntimeConfigError): EmailService {
+  const reject = () => Promise.reject(new Error(error.message))
+  return {
+    isDemo: false,
+    getVerificationStatus: reject,
+    requestEmailVerification: reject,
+    sendSummary: reject,
+  }
+}
 
 export const authService: AuthService =
-  authMode === 'firebase'
+  runtimeConfig.status === 'firebase'
     ? createFirebaseAuthService()
-    : createMockAuthService({ seedDemoAccount: true })
+    : runtimeConfig.status === 'mock'
+      ? createMockAuthService({ seedDemoAccount: true })
+      : createUnconfiguredAuthService(runtimeConfig)
 
 export const taskService: TaskService =
-  taskMode === 'firestore'
+  runtimeConfig.status === 'firebase'
     ? createFirestoreTaskService()
-    : createMockTaskService({
-        seedByUserId: {
-          [DEMO_USER_ID]: () => createDemoSeedTasks(DEMO_USER_ID),
-        },
-      })
+    : runtimeConfig.status === 'mock'
+      ? createMockTaskService({
+          seedByUserId: {
+            [DEMO_USER_ID]: () => createDemoSeedTasks(DEMO_USER_ID),
+          },
+        })
+      : createUnconfiguredTaskService(runtimeConfig)
 
 export const emailService: EmailService =
-  emailMode === 'api'
+  runtimeConfig.status === 'firebase'
     ? createApiEmailService()
-    : createMockEmailService({ delayMs: 350 })
+    : runtimeConfig.status === 'mock'
+      ? createMockEmailService({ delayMs: 350 })
+      : createUnconfiguredEmailService(runtimeConfig)
 
 export {
   DEMO_USER_EMAIL,
@@ -50,5 +119,7 @@ export {
   type EmailService,
   type EmailVerificationResult,
   type EmailVerificationStatus,
+  type RuntimeConfigError,
+  type RuntimeConfigResult,
   type TaskService,
 }

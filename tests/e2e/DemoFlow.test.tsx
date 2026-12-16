@@ -59,12 +59,12 @@ describe('Etapa 1.7 — Flujo completo demo y regresión del Bloque A', () => {
     await screen.findByText(/todavía no tenés tareas/i)
     expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0')
 
-    // 4. Crear primera tarea (vencida y prioridad alta)
+    // 4. Crear primera tarea (prioridad alta y vencimiento válido dentro del rango dinámico)
     await user.click(screen.getAllByRole('button', { name: /\+ nueva tarea/i })[0])
     const dialog1 = screen.getByRole('dialog', { name: /nueva tarea/i })
     await user.type(within(dialog1).getByLabelText(/título/i), 'Corregir vencimiento urgente')
     await user.selectOptions(within(dialog1).getByLabelText(/prioridad/i), 'high')
-    await user.type(within(dialog1).getByLabelText(/vencimiento/i), '2020-01-10')
+    await user.type(within(dialog1).getByLabelText(/vencimiento/i), '2027-01-10')
     await user.click(within(dialog1).getByRole('button', { name: /crear tarea/i }))
 
     await waitFor(() => {
@@ -85,7 +85,7 @@ describe('Etapa 1.7 — Flujo completo demo y regresión del Bloque A', () => {
 
     const listRegion = screen.getByRole('region', { name: /lista de tareas/i })
     expect(within(listRegion).getAllByRole('article')).toHaveLength(2)
-    expect(listRegion).toHaveTextContent(/vencida · 10 ene\. 2020/i)
+    expect(listRegion).toHaveTextContent(/10 ene\. 2027/i)
 
     // 5. Ordenar por prioridad (Alta antes que Baja) y filtrar sin alterar totales (2/0/2, 0%)
     await user.selectOptions(screen.getByLabelText(/ordenar por/i), 'priority-desc')
