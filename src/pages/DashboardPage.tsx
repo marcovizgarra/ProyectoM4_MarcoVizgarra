@@ -1,5 +1,6 @@
 import { useContext, useEffect, useState } from 'react'
 import { DeleteTaskModal } from '../components/dashboard/DeleteTaskModal'
+import { EmailSummaryPanel } from '../components/dashboard/EmailSummaryPanel'
 import { ProgressSection } from '../components/dashboard/ProgressSection'
 import { StatsCards } from '../components/dashboard/StatsCards'
 import { TaskForm } from '../components/dashboard/TaskForm'
@@ -10,7 +11,7 @@ import { WorkspaceHeader } from '../components/dashboard/WorkspaceHeader'
 import { AppHeader } from '../components/layout/AppHeader'
 import { AppShell } from '../components/layout/AppShell'
 import { Button } from '../components/ui/Button'
-import { BellIcon, MailIcon } from '../components/ui/Icons'
+import { BellIcon } from '../components/ui/Icons'
 import { Modal } from '../components/ui/Modal'
 import { Toast } from '../components/ui/Toast'
 import { AuthContext } from '../context/authContextValue'
@@ -54,9 +55,10 @@ export function DashboardPage({
   userEmail,
   onLogout,
   service = defaultTaskService,
-  emailService = defaultEmailService,
+  emailService: emailServiceProp,
   todayLocal,
 }: DashboardPageProps) {
+  const emailService = emailServiceProp ?? defaultEmailService
   const auth = useContext(AuthContext)
   const resolvedUserId = userId ?? auth?.user?.uid ?? DEMO_USER_ID
   const resolvedEmail =
@@ -64,6 +66,9 @@ export function DashboardPage({
   const resolvedLogout = onLogout ?? auth?.logout ?? (async () => {})
   const isLoggingOut = auth?.isSubmitting ?? false
   const isDemoAuth = auth?.isDemoMode ?? true
+  const canAutoCheckEmail = Boolean(
+    emailServiceProp || (auth?.user && (!isDemoAuth || emailService.isDemo)),
+  )
 
   const [isProgressExpanded, setIsProgressExpanded] = useState(false)
   const [activeFilter, setActiveFilter] = useState<TaskFilter>('all')
@@ -89,10 +94,24 @@ export function DashboardPage({
 
   const {
     isSending: isSendingEmail,
+    verificationStatus,
+    verificationError,
+    isCheckingVerification,
+    isRequestingVerification,
+    isSendingAccountVerification,
+    accountVerificationSent,
     feedback: emailFeedback,
+    checkVerificationStatus,
+    requestVerification,
+    sendFirebaseAccountVerification,
     sendSummary,
     dismissFeedback: dismissEmailFeedback,
-  } = useEmailSummary(emailService)
+  } = useEmailSummary(emailService, {
+    userId: resolvedUserId,
+    autoCheckVerification: canAutoCheckEmail,
+    sendAccountVerificationEmail: auth?.sendAccountVerificationEmail,
+    refreshSessionVerification: auth?.refreshSessionVerification,
+  })
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
@@ -245,20 +264,32 @@ export function DashboardPage({
         }
         contentLabel="Lista de tareas"
         footer={
-          <Button
-            variant="secondary"
-            fullWidth
-            disabled={loading || isSendingEmail}
-            aria-busy={isSendingEmail}
-            onClick={() => {
+          <EmailSummaryPanel
+            verificationStatus={verificationStatus}
+            verificationError={verificationError}
+            isTasksLoading={loading}
+            isSendingSummary={isSendingEmail}
+            isCheckingVerification={isCheckingVerification}
+            isRequestingVerification={isRequestingVerification}
+            isSendingAccountVerification={isSendingAccountVerification}
+            accountVerificationSent={accountVerificationSent}
+            onSendSummary={() => {
               void sendSummary()
             }}
-          >
-            <MailIcon size={18} />
-            <span>
-              {isSendingEmail ? 'Enviando resumen...' : 'Enviar resumen por email'}
-            </span>
-          </Button>
+            onRequestVerification={(resend) => {
+              void requestVerification({ resend })
+            }}
+            onCheckVerification={(forceRefresh) => {
+              void checkVerificationStatus({ forceRefresh, notifyResult: true })
+            }}
+            onSendAccountVerification={
+              auth?.sendAccountVerificationEmail
+                ? () => {
+                    void sendFirebaseAccountVerification()
+                  }
+                : undefined
+            }
+          />
         }
       >
         <TaskList

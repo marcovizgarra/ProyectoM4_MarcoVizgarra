@@ -3,6 +3,7 @@ import {
   getAuth,
   GoogleAuthProvider,
   onAuthStateChanged,
+  sendEmailVerification,
   signInWithEmailAndPassword,
   signInWithPopup,
   signOut,
@@ -166,6 +167,42 @@ export function createFirebaseAuthService(authInstance?: Auth): AuthService {
         await signOut(auth)
       } catch (error) {
         throw mapFirebaseAuthError(error, 'No pudimos cerrar sesión.')
+      }
+    },
+
+    async sendAccountVerificationEmail(): Promise<void> {
+      const auth = resolveAuth()
+      const currentUser = auth.currentUser
+      if (!currentUser) {
+        throw new Error('Necesitás iniciar sesión para verificar el correo de tu cuenta.')
+      }
+
+      try {
+        await sendEmailVerification(currentUser)
+      } catch (error) {
+        throw mapFirebaseAuthError(
+          error,
+          'No pudimos enviar el correo de verificación de tu cuenta. Intentá nuevamente.',
+        )
+      }
+    },
+
+    async refreshSessionVerification(): Promise<boolean> {
+      const auth = resolveAuth()
+      const currentUser = auth.currentUser
+      if (!currentUser) {
+        throw new Error('Necesitás iniciar sesión para comprobar tu cuenta.')
+      }
+
+      try {
+        await currentUser.reload()
+        await currentUser.getIdToken(true)
+        return Boolean(currentUser.emailVerified)
+      } catch (error) {
+        throw mapFirebaseAuthError(
+          error,
+          'No pudimos actualizar el estado de verificación de tu sesión.',
+        )
       }
     },
   }

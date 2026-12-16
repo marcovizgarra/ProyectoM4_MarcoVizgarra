@@ -262,5 +262,20 @@ export function createMockAuthService(options: MockAuthServiceOptions = {}): Aut
       writeSession(null)
       notify(null)
     },
+
+    async sendAccountVerificationEmail(): Promise<void> {
+      const session = readSession()
+      if (!session) {
+        throw new Error('Necesitás iniciar sesión para verificar el correo de tu cuenta.')
+      }
+    },
+
+    async refreshSessionVerification(): Promise<boolean> {
+      const session = readSession()
+      if (!session) {
+        throw new Error('Necesitás iniciar sesión para comprobar tu cuenta.')
+      }
+      return true
+    },
   }
 }

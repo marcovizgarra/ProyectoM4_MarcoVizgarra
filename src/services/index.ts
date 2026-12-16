@@ -1,7 +1,11 @@
 import { createDemoSeedTasks } from '../data/dashboardFixtures'
 import { createApiEmailService } from './api/apiEmailService'
 import { DEMO_USER_EMAIL, type AuthService } from './authService'
-import type { EmailService } from './emailService'
+import type {
+  EmailService,
+  EmailVerificationResult,
+  EmailVerificationStatus,
+} from './emailService'
 import { createFirebaseAuthService } from './firebase/firebaseAuthService'
 import { hasFirebaseClientConfig } from './firebase/firebaseConfig'
 import { createFirestoreTaskService } from './firebase/firestoreTaskService'
@@ -44,5 +48,7 @@ export {
   DEMO_USER_ID,
   type AuthService,
   type EmailService,
+  type EmailVerificationResult,
+  type EmailVerificationStatus,
   type TaskService,
 }

@@ -10,5 +10,7 @@ export interface AuthService {
   login(credentials: Credentials): Promise<AuthUser>
   loginWithGoogle(): Promise<AuthUser>
   logout(): Promise<void>
+  sendAccountVerificationEmail?(): Promise<void>
+  refreshSessionVerification?(): Promise<boolean>
   subscribe(onChange: (user: AuthUser | null) => void, onError: ErrorHandler): Unsubscribe
 }

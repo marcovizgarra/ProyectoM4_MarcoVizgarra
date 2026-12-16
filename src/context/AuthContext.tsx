@@ -134,6 +134,36 @@ export function AuthProvider({
     }
   }, [service])
 
+  const sendAccountVerificationEmail = useCallback(async () => {
+    if (!service.sendAccountVerificationEmail) {
+      return
+    }
+    try {
+      await service.sendAccountVerificationEmail()
+    } catch (err) {
+      const message = getErrorMessage(
+        err,
+        'No pudimos enviar el correo de verificación de tu cuenta.',
+      )
+      throw new Error(message, { cause: err })
+    }
+  }, [service])
+
+  const refreshSessionVerification = useCallback(async () => {
+    if (!service.refreshSessionVerification) {
+      return true
+    }
+    try {
+      return await service.refreshSessionVerification()
+    } catch (err) {
+      const message = getErrorMessage(
+        err,
+        'No pudimos actualizar el estado de verificación de tu sesión.',
+      )
+      throw new Error(message, { cause: err })
+    }
+  }, [service])
+
   const value: AuthContextValue = {
     user: snapshot.user,
     loading: !snapshot.resolved,
@@ -144,6 +174,8 @@ export function AuthProvider({
     loginWithGoogle,
     register,
     logout,
+    sendAccountVerificationEmail,
+    refreshSessionVerification,
     clearError,
   }
 

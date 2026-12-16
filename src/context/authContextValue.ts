@@ -11,6 +11,8 @@ export interface AuthContextValue {
   readonly loginWithGoogle: () => Promise<AuthUser>
   readonly register: (credentials: Credentials) => Promise<AuthUser>
   readonly logout: () => Promise<void>
+  readonly sendAccountVerificationEmail: () => Promise<void>
+  readonly refreshSessionVerification: () => Promise<boolean>
   readonly clearError: () => void
 }
 

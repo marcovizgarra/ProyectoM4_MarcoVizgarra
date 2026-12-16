@@ -1,113 +1,65 @@
 import {
+  extractBearerToken,
+  parsePlainJsonObject,
+  type ApiRequestLike,
+  type ApiResponseLike,
+} from './httpUtils.js'
+import {
+  createInMemoryRateLimiter,
+  SEND_SUMMARY_RATE_POLICY,
+  type RateLimiter,
+  type RateLimitResult,
+} from './rateLimiter.js'
+import {
   ServerConfigError,
   type SendEmailPayload,
+  type SesIdentityStatusResult,
   type VerifiedIdentity,
 } from './serverClients.js'
 import { buildSummaryEmail, type SummaryTaskItem } from './summaryTemplate.js'
 
-export interface ApiRequestLike {
-  readonly method?: string
-  readonly headers: Readonly<Record<string, string | string[] | undefined>>
-  readonly body?: unknown
-}
-
-export interface ApiResponseLike {
-  setHeader(name: string, value: string): unknown
-  status(statusCode: number): {
-    json(body: Record<string, unknown>): unknown
-  }
-}
-
-export interface RateLimiter {
-  consume(uid: string, nowMs: number): boolean
-}
+export { createInMemoryRateLimiter, type ApiRequestLike, type ApiResponseLike, type RateLimiter }
 
 export interface SendSummaryDependencies {
   readonly verifyIdToken: (idToken: string) => Promise<VerifiedIdentity>
+  readonly checkSesVerification: (email: string) => Promise<SesIdentityStatusResult>
   readonly listUserTasks: (uid: string) => Promise<SummaryTaskItem[]>
   readonly sendEmail: (payload: SendEmailPayload) => Promise<void>
   readonly rateLimiter?: RateLimiter
+  readonly preCheckRateLimiter?: RateLimiter
   readonly requireVerifiedEmail?: boolean
   readonly now?: () => number
 }
 
-export function createInMemoryRateLimiter(
-  maxRequests = 5,
-  windowMs = 10 * 60_000,
-  cooldownMs = 15_000,
-): RateLimiter {
-  const timestampsByUser = new Map<string, number[]>()
-
-  return {
-    consume(uid: string, nowMs: number): boolean {
-      const existing = timestampsByUser.get(uid) ?? []
-      const recent = existing.filter((timestamp) => nowMs - timestamp < windowMs)
-
-      const lastTimestamp = recent[recent.length - 1]
-      if (lastTimestamp !== undefined && nowMs - lastTimestamp < cooldownMs) {
-        timestampsByUser.set(uid, recent)
-        return false
-      }
-
-      if (recent.length >= maxRequests) {
-        timestampsByUser.set(uid, recent)
-        return false
-      }
-
-      recent.push(nowMs)
-      timestampsByUser.set(uid, recent)
-      return true
-    },
-  }
-}
-
-function extractBearerToken(
-  authorizationHeader: string | string[] | undefined,
-): string | null {
-  const rawHeader = Array.isArray(authorizationHeader)
-    ? authorizationHeader[0]
-    : authorizationHeader
-
-  if (typeof rawHeader !== 'string') {
-    return null
-  }
-
-  const match = /^Bearer\s+(\S+)$/i.exec(rawHeader.trim())
-  return match ? match[1] : null
-}
-
-function isPlainEmptyObject(value: unknown): boolean {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+function validateAllowedPayload(body: unknown): boolean {
+  const parsed = parsePlainJsonObject(body)
+  if (!parsed.ok) {
     return false
   }
-  return Object.keys(value as Record<string, unknown>).length === 0
+  return Object.keys(parsed.value).length === 0
 }
 
-function validateAllowedPayload(body: unknown): boolean {
-  if (body === undefined || body === null) {
-    return true
+function sendRateLimitResponse(res: ApiResponseLike, result: RateLimitResult): void {
+  if (result.retryAfterSeconds !== undefined) {
+    res.setHeader('Retry-After', String(result.retryAfterSeconds))
   }
 
-  if (typeof body === 'string') {
-    const trimmed = body.trim()
-    if (trimmed === '') {
-      return true
-    }
-    try {
-      const parsed: unknown = JSON.parse(trimmed)
-      return isPlainEmptyObject(parsed)
-    } catch {
-      return false
-    }
-  }
-
-  return isPlainEmptyObject(body)
+  const isGlobal = result.scope === 'global'
+  res.status(429).json({
+    error: isGlobal
+      ? 'El servicio alcanzó el límite temporal de envíos de correo. Intentá nuevamente en unos minutos.'
+      : 'Realizaste demasiados envíos recientes. Esperá unos segundos antes de volver a intentarlo.',
+    code: isGlobal ? 'rate_limit_global' : 'rate_limit_user',
+    ...(result.retryAfterSeconds !== undefined
+      ? { retryAfterSeconds: result.retryAfterSeconds }
+      : {}),
+  })
 }
 
 export function createSendSummaryHandler(deps: SendSummaryDependencies) {
-  const rateLimiter = deps.rateLimiter ?? createInMemoryRateLimiter()
+  const rateLimiter = deps.rateLimiter ?? createInMemoryRateLimiter(SEND_SUMMARY_RATE_POLICY)
   const now = deps.now ?? (() => Date.now())
-  const requireVerifiedEmail = deps.requireVerifiedEmail ?? false
+  const requireVerifiedEmail = deps.requireVerifiedEmail ?? true
 
   return async function handleSendSummary(
     req: ApiRequestLike,
@@ -162,15 +114,82 @@ export function createSendSummaryHandler(deps: SendSummaryDependencies) {
     if (requireVerifiedEmail && !identity.emailVerified) {
       res.status(403).json({
         error: 'Debés verificar tu dirección de email antes de enviar resúmenes.',
+        code: 'firebase_email_unverified',
       })
       return
     }
 
-    if (!rateLimiter.consume(identity.uid, now())) {
-      res.status(429).json({
+    if (deps.preCheckRateLimiter) {
+      let preCheckLimit: RateLimitResult
+      try {
+        preCheckLimit = await deps.preCheckRateLimiter.consume(identity.uid, now())
+      } catch {
+        res.status(500).json({
+          error: 'No pudimos validar los límites de solicitud en este momento.',
+        })
+        return
+      }
+      if (!preCheckLimit.allowed) {
+        sendRateLimitResponse(res, preCheckLimit)
+        return
+      }
+    }
+
+    // Comprobación obligatoria en backend de la identidad en AWS SES (VerifiedForSendingStatus)
+    let sesStatus: SesIdentityStatusResult
+    try {
+      sesStatus = await deps.checkSesVerification(identity.email)
+    } catch (error) {
+      if (error instanceof ServerConfigError) {
+        res.status(500).json({
+          error:
+            'Error de configuración del servicio de correo. Revisá las variables de entorno de AWS SES.',
+        })
+        return
+      }
+      res.status(502).json({
         error:
-          'Realizaste demasiados envíos recientes. Esperá unos segundos antes de volver a intentarlo.',
+          'No pudimos comprobar el estado de verificación de tu correo en AWS SES. Intentá nuevamente.',
       })
+      return
+    }
+
+    if (!sesStatus.verifiedForSending) {
+      if (sesStatus.status === 'temporary_failure') {
+        res.status(503).json({
+          error:
+            'AWS SES informó un fallo temporal al comprobar tu correo. Intentá nuevamente en unos minutos.',
+          code: 'ses_temporary_failure',
+          verificationStatus: sesStatus.status,
+        })
+        return
+      }
+
+      const errorByStatus =
+        sesStatus.status === 'pending'
+          ? 'Tu correo todavía está pendiente de verificación en AWS SES. Confirmá el enlace que recibiste y volvé a intentarlo.'
+          : 'Tu correo todavía no está habilitado para recibir resúmenes en AWS SES. Verificalo primero desde el panel inferior.'
+
+      res.status(403).json({
+        error: errorByStatus,
+        code: sesStatus.status === 'pending' ? 'ses_email_pending' : 'ses_email_unverified',
+        verificationStatus: sesStatus.status,
+      })
+      return
+    }
+
+    let rateLimitResult: RateLimitResult
+    try {
+      rateLimitResult = await rateLimiter.consume(identity.uid, now())
+    } catch {
+      res.status(500).json({
+        error: 'No pudimos validar los límites de envío en este momento.',
+      })
+      return
+    }
+
+    if (!rateLimitResult.allowed) {
+      sendRateLimitResponse(res, rateLimitResult)
       return
     }
 

@@ -1,6 +1,6 @@
 # Estado de implementación
-Fecha: 2026-12-16. Etapa actual: 2.5 (Bloque B — Autenticación con Google) — implementada en `feat/stage-2-5-google-auth`, pendiente de configuración en Firebase Console (proveedor Google + dominios autorizados), prueba real y aprobación humana.
-Etapas 1.0–2.4 completadas y verificadas en entorno real (Auth, Firestore + `onSnapshot`, Emulator rules 6/6 y envío real de resumen AWS SES en Vercel tras corregir `ERR_REQUIRE_ESM` y el formato de `FIREBASE_PRIVATE_KEY` en Preview).
+Fecha: 2026-12-16. Etapa actual: 2.6 (Bloque B — Verificación automática de destinatarios en AWS SES Sandbox) — implementada en `feat/stage-2-6-ses-email-verification`, pendiente de prueba real en Vercel, evaluación del permiso opcional `ses:VerifyEmailIdentity` para reenvío y aprobación humana.
+Etapas 1.0–2.5 completadas y validadas en entorno real (Auth email/contraseña + Google, Firestore + `onSnapshot`, Emulator rules 6/6 y envío real de resumen AWS SES en Vercel).
 
 | Etapa | Estado |
 |---|---|
@@ -10,8 +10,51 @@ Etapas 1.0–2.4 completadas y verificadas en entorno real (Auth, Firestore + `o
 | 2.2 | Commiteada y pusheada (`23a08f3`); Firestore y `onSnapshot` reales verificados por el usuario |
 | 2.3 | Commiteada y pusheada (`34bb26e`); 6/6 tests de reglas reales en Firestore Emulator |
 | 2.4 | Commiteada y pusheada (`6f0a085`, `968288e`, `011c67a`); envío real AWS SES verificado por el usuario en Vercel |
-| 2.5 | Implementada en `feat/stage-2-5-google-auth`; build/lint/audit/tests (71/71) en verde; pendiente habilitación en Firebase Console, prueba real y aprobación humana |
+| 2.5 | Commiteada y pusheada (`20ba543`); Google Auth validado en entorno real en Vercel |
+| 2.6 | Implementada en `feat/stage-2-6-ses-email-verification`; build/lint/audit/tests (93/93) en verde; pendiente prueba real en Vercel y aprobación humana |
 | 3.1–3.3 | Pendientes (Bloque C) |
+
+## Registro Etapa 2.6
+- **Fecha, rama/commit, etapa:** 2026-12-16 · rama `feat/stage-2-6-ses-email-verification` (creada desde `feat/stage-2-5-google-auth` `20ba543`, sin commit aún) · Etapa 2.6.
+- **Evaluación de reenvío no destructivo (`VerifyEmailIdentityCommand` vs `DeleteEmailIdentityCommand`):**
+  - En AWS SES API v2, `CreateEmailIdentityCommand` lanza `AlreadyExistsException` cuando la identidad ya existe (pendiente o expirada tras 24h) y SES v2 no ofrece operación nativa de reenvío.
+  - Se evaluó `VerifyEmailIdentityCommand` de `@aws-sdk/client-ses` (ya instalado en el proyecto): según la documentación oficial de AWS SES, sobre identidades `PENDING` o con enlace expirado **reenvía un nuevo correo de verificación y reinicia la ventana de 24h sin eliminar la identidad**, y sobre identidades ya verificadas es idempotente y no destructiva.
+  - **Decisión adoptada:** se priorizó **`VerifyEmailIdentityCommand`** para reenvíos, descartando `DeleteEmailIdentityCommand`. Esto evita otorgar permisos destructivos (`ses:DeleteEmailIdentity`), elimina condiciones de carrera entre consulta/confirmación/borrado y protege intrínsecamente la identidad del remitente configurado.
+- **Cambios y decisiones:**
+  - Dependencia agregada: `@aws-sdk/client-sesv2` (+1 paquete, **0 vulnerabilidades** en `npm audit`).
+  - Backend (`api/_lib/httpUtils.ts`, `api/_lib/rateLimiter.ts`, `api/_lib/serverClients.ts`, `api/_lib/verifyEmailHandler.ts`, `api/verify-email.ts`, `api/_lib/sendSummaryHandler.ts`, `api/send-summary.ts`):
+    - Endpoint `/api/verify-email` (`GET` para consulta y `POST` para primera solicitud o `{ resend: true }`), autenticando con Firebase Admin ID Token, exigiendo `email_verified === true` antes de invocar SES y rechazando con `400` cualquier destinatario o identificador enviado por el cliente.
+    - Comprobación efectiva de disponibilidad mediante `VerifiedForSendingStatus` (`GetEmailIdentityCommand`). Se distingue explícitamente `FAILED` (`expired`) de `TEMPORARY_FAILURE` (`temporary_failure`, nunca clasificado automáticamente como expirado).
+    - Manejo seguro de `NotFoundException`, `AlreadyExistsException` concurrente (re-consultando estado real), solicitudes duplicadas (`alreadyPending`), reenvío no destructivo (`VerifyEmailIdentityCommand`) y degradación sanitizada (`503 ses_resend_not_permitted`) si el permiso `ses:VerifyEmailIdentity` aún no está otorgado en IAM.
+    - Comprobación obligatoria en backend dentro de `POST /api/send-summary`: exige `email_verified === true` en Firebase y `VerifiedForSendingStatus === true` en AWS SES antes de consultar Firestore o enviar correo (sin depender del estado del botón en frontend).
+    - Rate limiting persistente y transaccional en Firestore (`api/_lib/rateLimiter.ts`, colección server-only `rateLimits`, denegada a clientes por `firestore.rules`): aplica límites por usuario y globales de aplicación (alineados a SES Sandbox 200 correos/24h y 1 correo/seg) para `GET /api/verify-email` (30/10 min usuario, cooldown 3 s; 300/10 min global), `POST /api/verify-email` (3/24 h usuario, cooldown 120 s; 60/24 h global, cooldown 2 s) y `POST /api/send-summary` (5/10 min usuario, cooldown 15 s; 120/24 h global, cooldown 2 s).
+  - Frontend (`src/services/emailService.ts`, `src/services/api/apiEmailService.ts`, `src/services/mocks/mockEmailService.ts`, `src/services/authService.ts`, `src/services/firebase/firebaseAuthService.ts`, `src/services/mocks/mockAuthService.ts`, `src/context/AuthContext.tsx`, `src/hooks/useEmailSummary.ts`, `src/components/dashboard/EmailSummaryPanel.tsx`, `src/components/dashboard/EmailSummaryPanel.css`, `src/pages/DashboardPage.tsx`):
+    - Soporte de verificación de cuenta Firebase (`sendEmailVerification`) y refresco de token sin cerrar sesión (`reload()` + `getIdToken(true)`) para usuarios de email y contraseña (tanto nuevos como registrados anteriormente).
+    - Panel compacto `EmailSummaryPanel` integrado exclusivamente en el footer del `AppShell` (sin rediseñar el dashboard ni reducir el área de tareas) con los 8 estados solicitados más `expired`, `temporary_failure` y `firebase_unverified`, sincronizando también rechazos `403` del backend.
+- **Restricciones de AWS SES Sandbox y configuración IAM manual (`todoapp-ses`):**
+  - Se conservan intactas las dos políticas ya configuradas por el usuario:
+    1. `TodoAppSESSendEmail` (`ses:SendEmail` restringido al ARN del remitente).
+    2. `TodoAppSESVerifyEmail` (`ses:CreateEmailIdentity` y `ses:GetEmailIdentity` restringidos a `arn:aws:ses:us-east-2:ACCOUNT_ID:identity/*@*`).
+  - Con esas dos políticas ya funcionan al 100%: consulta de estado (`GET /api/verify-email`), primera solicitud de verificación (`POST /api/verify-email` con `CreateEmailIdentityCommand`), comprobación backend en `/api/send-summary` y envío de resúmenes.
+  - **Único cambio adicional opcional en IAM (solo para habilitar el reenvío no destructivo de enlaces pendientes/expirados):** agregar un statement con `ses:VerifyEmailIdentity` acotado por región `us-east-2` (`Resource: "*"` con `Condition: { "StringEquals": { "aws:RequestedRegion": "us-east-2" } }`, ya que la operación SES v1 `VerifyEmailIdentity` no soporta ARNs de identidad a nivel recurso en IAM). No se requiere `ses:DeleteEmailIdentity`.
+- **Lecciones e incidentes de configuración detectados en pruebas reales (Etapas 2.4–2.5):**
+  1. **`ERR_REQUIRE_ESM` en Vercel Functions:** `firebase-admin@14.7.0 → jwks-rsa@4.1.0 (CJS) → jose@6.3.1 (ESM-only)` falló en el runtime de Vercel (`/opt/rust/nodejs.js`) aun con Node 24/26 y `NODE_OPTIONS`. Se resolvió fijando `"overrides": { "jwks-rsa": { "jose": "^5.10.0" } }` en `package.json`, eliminando la necesidad de `NODE_OPTIONS` y sumando pruebas reales sin mocks de los entrypoints `api/send-summary.ts` y `api/verify-email.ts`.
+  2. **`VITE_FIREBASE_AUTH_DOMAIN` incorrecto:** un valor distinto del dominio de autenticación del proyecto (`<project-id>.firebaseapp.com`) rompe el flujo OAuth popup de Firebase (`signInWithPopup` / `__/auth/handler`).
+  3. **Dominios autorizados de Firebase (*Authorized domains*):** Firebase Authentication no admite comodines como `*.vercel.app`; cada hostname desde el que se inicie sesión con Google debe declararse explícitamente junto con `localhost`.
+  4. **Deployment URL vs Git Branch URL en Vercel:** cada redeploy genera una *Deployment URL* efímera con hash único (`<proyecto>-<hash>-<equipo>.vercel.app`), mientras que la *Git Branch URL* (`<proyecto>-git-<rama>-<equipo>.vercel.app`) y la *Production URL* (`<proyecto>.vercel.app`) son estables. Registrar la *Git Branch URL* (para Preview) y la *Production URL* en Firebase *Authorized domains* evita que Google Auth deje de funcionar tras cada nuevo deploy.
+- **Comandos, resultados y pruebas manuales:**
+  - `npm install @aws-sdk/client-sesv2` + `npm audit` → exit code `0` (**0 vulnerabilidades**).
+  - Verificación real en Node (`node --no-experimental-require-module`) importando `@aws-sdk/client-sesv2`, `@aws-sdk/client-ses` (`VerifyEmailIdentityCommand`) y `firebase-admin/auth` + `firebase-admin/firestore` → exit code `0` (`{ ses: true, sesv2: true, admin: true }`).
+  - `npm run build` (`tsc -b && vite build`) → exit code `0` (103 módulos transformados).
+  - `npm run lint` (`eslint .`) → exit code `0` (0 errores/advertencias).
+  - `npm run test` (`vitest run`) → exit code `0` (**21 archivos, 93/93 tests aprobados**, incluyendo `tests/api/verifyEmailHandler.test.ts`, `tests/api/verifyEmailEntrypoint.test.ts`, `tests/api/sendSummaryHandler.test.ts`, `tests/services/apiEmailService.test.ts` y `tests/components/EmailSummaryPanel.test.tsx`).
+  - Prueba real en Vercel con una cuenta no verificada en SES y una cuenta email/contraseña: **pendiente** por parte del usuario tras revisar e integrar/desplegar la rama.
+- **Limitaciones y pendientes:**
+  - Verificar en Vercel Preview (con cuenta Google nueva no verificada en SES, con `marcovizgarra@gmail.com` ya verificada y con cuenta email/contraseña) el flujo completo y el aspecto compacto del footer en mobile/tablet/desktop.
+  - Decidir si agregar el permiso opcional `ses:VerifyEmailIdentity` en IAM para activar el botón «Reenviar enlace» sobre identidades ya existentes.
+  - Aprobación humana de la etapa 2.6 y autorización explícita de commit (`feat: automate aws ses recipient email verification`).
+  - Próxima etapa tras aprobación: **Bloque C — 3.1 (Testing integral y seguridad)**.
+- **Aprobación del usuario:** Pendiente.
 
 ## Registro Etapa 2.5
 - **Fecha, rama/commit, etapa:** 2026-12-16 · rama `feat/stage-2-5-google-auth` (creada desde `feat/stage-2-4-aws-ses-email` `011c67a`, sin commit aún) · Etapa 2.5.

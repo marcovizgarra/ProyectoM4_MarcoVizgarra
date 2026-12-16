@@ -24,9 +24,13 @@ interface Credentials { email: string; password: string }
 type Unsubscribe = () => void;
 type ErrorHandler = (error: Error) => void;
 interface AuthService {
+  readonly isDemo?: boolean;
   register(credentials: Credentials): Promise<AuthUser>;
   login(credentials: Credentials): Promise<AuthUser>;
+  loginWithGoogle(): Promise<AuthUser>;
   logout(): Promise<void>;
+  sendAccountVerificationEmail?(): Promise<void>;
+  refreshSessionVerification?(): Promise<boolean>;
   subscribe(onChange: (user: AuthUser | null) => void, onError: ErrorHandler): Unsubscribe;
 }
 interface TaskService {
@@ -35,9 +39,30 @@ interface TaskService {
   update(userId: string, id: string, values: UpdateTaskInput): Promise<void>;
   remove(userId: string, id: string): Promise<void>;
 }
+type EmailVerificationStatus =
+  | 'verified'
+  | 'pending'
+  | 'not_verified'
+  | 'expired'
+  | 'temporary_failure'
+  | 'firebase_unverified';
+interface EmailVerificationResult {
+  readonly status: EmailVerificationStatus;
+  readonly firebaseEmailVerified: boolean;
+  readonly verifiedForSending: boolean;
+  readonly canSendSummary: boolean;
+  readonly verificationSent?: boolean;
+  readonly resent?: boolean;
+  readonly alreadyVerified?: boolean;
+  readonly alreadyPending?: boolean;
+}
 interface EmailService {
+  readonly isDemo?: boolean;
+  getVerificationStatus?(options?: { readonly forceRefreshToken?: boolean }): Promise<EmailVerificationResult>;
+  requestEmailVerification?(options?: { readonly resend?: boolean }): Promise<EmailVerificationResult>;
   sendSummary(): Promise<void>;
 }
 ```
+Colección server-only `rateLimits/{namespace}_{scope}` en Firestore (acceso exclusivo vía Firebase Admin SDK; denegada a clientes por `firestore.rules`) almacena `{ namespace, scope, timestamps: number[], updatedAtMs }` para aplicar cuotas persistentes atómicas por usuario y globales en `/api/verify-email` y `/api/send-summary`.
 MockTaskService persiste localStorage con claves versionadas y separadas por uid, emite snapshot inicial y tras cada mutación, devuelve cleanup; manejar JSON inválido/errores almacenamiento. Demo uid temporal hasta etapa 1.5; después uid de sesión. No migrar datos ficticios a producción. MockAuthService usa cuentas ficticias, no persiste password ni pretende validar credenciales de manera segura. EmailService obtiene contexto por inyección de dependencia; adaptador real agrega token y llama serverless. Mock puede simular éxito/fallo determinísticamente para tests. 
 Validar título no vacío tras trim, descripción editable (decisión: puede estar vacía), prioridad enum, fechas reales; proponer límites razonables título 120 y descripción 2000 caracteres, aplicar también en servidor/reglas. dueDate nullable evita undefined de Firestore. Fechas de creación y actualización generadas por servicio, en Firestore preferir serverTimestamp y convertir Timestamp a ISO en adaptador; manejar timestamps pendientes. id viene del documento. No aceptar id/userId/createdAt en update. Toggle usa valor deseado explícito. readonly es tipado, no seguridad. 

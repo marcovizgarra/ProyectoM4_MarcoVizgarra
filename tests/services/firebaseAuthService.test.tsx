@@ -25,6 +25,7 @@ const firebaseAuthMocks = vi.hoisted(() => {
     signInWithPopup: vi.fn(),
     signOut: vi.fn(),
     onAuthStateChanged: vi.fn(),
+    sendEmailVerification: vi.fn(),
     getAuth: vi.fn(),
     GoogleAuthProvider: MockGoogleAuthProvider,
     setCustomParameters,
@@ -37,6 +38,7 @@ vi.mock('firebase/auth', () => ({
   signInWithPopup: firebaseAuthMocks.signInWithPopup,
   signOut: firebaseAuthMocks.signOut,
   onAuthStateChanged: firebaseAuthMocks.onAuthStateChanged,
+  sendEmailVerification: firebaseAuthMocks.sendEmailVerification,
   getAuth: firebaseAuthMocks.getAuth,
   GoogleAuthProvider: firebaseAuthMocks.GoogleAuthProvider,
 }))
@@ -164,6 +166,30 @@ describe('firebaseAuthService — adaptador de AuthService sin exponer tokens', 
 
     await service.logout()
     expect(firebaseAuthMocks.signOut).toHaveBeenCalledWith(FAKE_AUTH)
+  })
+
+  it('envía verificación de cuenta Firebase y refresca el ID token sin cerrar sesión', async () => {
+    const reload = vi.fn().mockResolvedValue(undefined)
+    const getIdToken = vi.fn().mockResolvedValue('refreshed-token')
+    const currentUser = {
+      uid: 'fb-uid-3',
+      email: 'existing@ejemplo.com',
+      emailVerified: true,
+      reload,
+      getIdToken,
+    } as unknown as User
+
+    firebaseAuthMocks.sendEmailVerification.mockResolvedValue(undefined)
+    const authWithUser = { currentUser } as unknown as Auth
+    const service = createFirebaseAuthService(authWithUser)
+
+    await service.sendAccountVerificationEmail?.()
+    expect(firebaseAuthMocks.sendEmailVerification).toHaveBeenCalledWith(currentUser)
+
+    const verified = await service.refreshSessionVerification?.()
+    expect(reload).toHaveBeenCalledTimes(1)
+    expect(getIdToken).toHaveBeenCalledWith(true)
+    expect(verified).toBe(true)
   })
 
   it('traduce códigos de error de email/contraseña y Google popup a mensajes claros', async () => {
