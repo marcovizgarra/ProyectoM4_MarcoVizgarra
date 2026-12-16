@@ -101,4 +101,27 @@ describe('MockAuthService — sesiones, cuentas demo y ausencia de contraseñas'
     expect(onError.mock.calls[0][0].message).toMatch(/dañados/i)
     unsubscribe()
   })
+
+  it('loginWithGoogle reutiliza el mismo uid si el correo ya estaba registrado y no guarda contraseñas', async () => {
+    const service = createMockAuthService({
+      googleDemoEmail: 'mismo.correo@ejemplo.com',
+    })
+
+    const registered = await service.register({
+      email: 'mismo.correo@ejemplo.com',
+      password: 'password123',
+    })
+    await service.logout()
+
+    const googleUser = await service.loginWithGoogle()
+    expect(googleUser.uid).toBe(registered.uid)
+    expect(googleUser.email).toBe('mismo.correo@ejemplo.com')
+
+    const accounts = JSON.parse(
+      window.localStorage.getItem(MOCK_AUTH_ACCOUNTS_KEY) ?? '[]',
+    ) as { uid: string; email: string }[]
+    const matching = accounts.filter((a) => a.email === 'mismo.correo@ejemplo.com')
+    expect(matching).toHaveLength(1)
+    expect(window.localStorage.getItem(MOCK_AUTH_SESSION_KEY)).not.toContain('password')
+  })
 })

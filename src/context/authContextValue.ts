@@ -8,6 +8,7 @@ export interface AuthContextValue {
   readonly isSubmitting: boolean
   readonly isDemoMode: boolean
   readonly login: (credentials: Credentials) => Promise<AuthUser>
+  readonly loginWithGoogle: () => Promise<AuthUser>
   readonly register: (credentials: Credentials) => Promise<AuthUser>
   readonly logout: () => Promise<void>
   readonly clearError: () => void

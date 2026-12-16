@@ -14,15 +14,32 @@ import {
   readFirebaseClientConfig,
 } from '../../src/services/firebase/firebaseConfig'
 
-const firebaseAuthMocks = vi.hoisted(() => ({
-  createUserWithEmailAndPassword: vi.fn(),
-  signInWithEmailAndPassword: vi.fn(),
-  signOut: vi.fn(),
-  onAuthStateChanged: vi.fn(),
-  getAuth: vi.fn(),
-}))
+const firebaseAuthMocks = vi.hoisted(() => {
+  const setCustomParameters = vi.fn()
+  class MockGoogleAuthProvider {
+    setCustomParameters = setCustomParameters
+  }
+  return {
+    createUserWithEmailAndPassword: vi.fn(),
+    signInWithEmailAndPassword: vi.fn(),
+    signInWithPopup: vi.fn(),
+    signOut: vi.fn(),
+    onAuthStateChanged: vi.fn(),
+    getAuth: vi.fn(),
+    GoogleAuthProvider: MockGoogleAuthProvider,
+    setCustomParameters,
+  }
+})
 
-vi.mock('firebase/auth', () => firebaseAuthMocks)
+vi.mock('firebase/auth', () => ({
+  createUserWithEmailAndPassword: firebaseAuthMocks.createUserWithEmailAndPassword,
+  signInWithEmailAndPassword: firebaseAuthMocks.signInWithEmailAndPassword,
+  signInWithPopup: firebaseAuthMocks.signInWithPopup,
+  signOut: firebaseAuthMocks.signOut,
+  onAuthStateChanged: firebaseAuthMocks.onAuthStateChanged,
+  getAuth: firebaseAuthMocks.getAuth,
+  GoogleAuthProvider: firebaseAuthMocks.GoogleAuthProvider,
+}))
 
 const FAKE_AUTH = {} as Auth
 
@@ -82,12 +99,15 @@ describe('firebaseAuthService — adaptador de AuthService sin exponer tokens', 
     expect(mapFirebaseUser(null)).toBeNull()
   })
 
-  it('ejecuta register, login, logout y subscribe con cleanup sobre firebase/auth', async () => {
+  it('ejecuta register, login, loginWithGoogle, logout y subscribe con cleanup sobre firebase/auth', async () => {
     const fakeUser = makeFakeFirebaseUser('fb-uid-2', 'marco@ejemplo.com')
     firebaseAuthMocks.createUserWithEmailAndPassword.mockResolvedValue({
       user: fakeUser,
     } as UserCredential)
     firebaseAuthMocks.signInWithEmailAndPassword.mockResolvedValue({
+      user: fakeUser,
+    } as UserCredential)
+    firebaseAuthMocks.signInWithPopup.mockResolvedValue({
       user: fakeUser,
     } as UserCredential)
     firebaseAuthMocks.signOut.mockResolvedValue(undefined)
@@ -120,6 +140,17 @@ describe('firebaseAuthService — adaptador de AuthService sin exponer tokens', 
     })
     expect(loggedIn).toEqual({ uid: 'fb-uid-2', email: 'marco@ejemplo.com' })
 
+    const googleUser = await service.loginWithGoogle()
+    expect(firebaseAuthMocks.setCustomParameters).toHaveBeenCalledWith({
+      prompt: 'select_account',
+    })
+    expect(firebaseAuthMocks.signInWithPopup).toHaveBeenCalledWith(
+      FAKE_AUTH,
+      expect.any(firebaseAuthMocks.GoogleAuthProvider),
+    )
+    expect(googleUser).toEqual({ uid: 'fb-uid-2', email: 'marco@ejemplo.com' })
+    expect(Object.keys(googleUser)).toEqual(['uid', 'email'])
+
     const onChange = vi.fn()
     const onError = vi.fn()
     const unsubscribe = service.subscribe(onChange, onError)
@@ -135,13 +166,13 @@ describe('firebaseAuthService — adaptador de AuthService sin exponer tokens', 
     expect(firebaseAuthMocks.signOut).toHaveBeenCalledWith(FAKE_AUTH)
   })
 
-  it('traduce códigos de error de Firebase a mensajes claros y seguros', async () => {
+  it('traduce códigos de error de email/contraseña y Google popup a mensajes claros', async () => {
     expect(
       mapFirebaseAuthError({ code: 'auth/invalid-credential' }, 'fallback').message,
     ).toBe('Email o contraseña incorrectos.')
     expect(
       mapFirebaseAuthError({ code: 'auth/email-already-in-use' }, 'fallback').message,
-    ).toBe('Ya existe una cuenta registrada con ese email.')
+    ).toMatch(/ya existe una cuenta registrada/i)
     expect(
       mapFirebaseAuthError({ code: 'auth/weak-password' }, 'fallback').message,
     ).toMatch(/demasiado débil/i)
@@ -151,26 +182,43 @@ describe('firebaseAuthService — adaptador de AuthService sin exponer tokens', 
     expect(
       mapFirebaseAuthError({ code: 'auth/network-request-failed' }, 'fallback').message,
     ).toMatch(/verificá tu conexión/i)
+    expect(
+      mapFirebaseAuthError({ code: 'auth/popup-closed-by-user' }, 'fallback').message,
+    ).toBe('Cancelaste el inicio de sesión con Google.')
+    expect(
+      mapFirebaseAuthError({ code: 'auth/popup-blocked' }, 'fallback').message,
+    ).toMatch(/bloqueó la ventana emergente/i)
+    expect(
+      mapFirebaseAuthError({ code: 'auth/unauthorized-domain' }, 'fallback').message,
+    ).toMatch(/dominio no está autorizado/i)
+    expect(
+      mapFirebaseAuthError(
+        { code: 'auth/account-exists-with-different-credential' },
+        'fallback',
+      ).message,
+    ).toMatch(/otro método de acceso/i)
     expect(mapFirebaseAuthError(new Error('unknown'), 'Error genérico').message).toBe(
       'Error genérico',
     )
 
-    firebaseAuthMocks.signInWithEmailAndPassword.mockRejectedValue({
-      code: 'auth/invalid-credential',
+    firebaseAuthMocks.signInWithPopup.mockRejectedValue({
+      code: 'auth/popup-closed-by-user',
     })
     const service = createFirebaseAuthService(FAKE_AUTH)
-    await expect(
-      service.login({ email: 'marco@ejemplo.com', password: 'wrongpassword' }),
-    ).rejects.toThrow('Email o contraseña incorrectos.')
+    await expect(service.loginWithGoogle()).rejects.toThrow(
+      'Cancelaste el inicio de sesión con Google.',
+    )
   })
 
   it('oculta el aviso de Modo demo en LoginPage cuando AuthProvider corre en modo Firebase real', () => {
     const fakeService = {
+      isDemo: false,
       subscribe: vi.fn((onChange: (user: null) => void) => {
         onChange(null)
         return vi.fn()
       }),
       login: vi.fn(),
+      loginWithGoogle: vi.fn(),
       register: vi.fn(),
       logout: vi.fn(),
     }
@@ -185,5 +233,6 @@ describe('firebaseAuthService — adaptador de AuthService sin exponer tokens', 
 
     expect(screen.queryByText(/modo demo/i)).not.toBeInTheDocument()
     expect(screen.getByLabelText(/email/i)).toHaveAttribute('placeholder', 'tu@email.com')
+    expect(screen.getByRole('button', { name: /continuar con google/i })).toBeEnabled()
   })
 })

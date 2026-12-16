@@ -5,7 +5,7 @@ import {
   normalizeEmail,
   validateLoginFields,
 } from '../../utils/authValidation'
-import { DEMO_USER_EMAIL, type AuthService } from '../authService'
+import { DEMO_GOOGLE_EMAIL, DEMO_USER_EMAIL, type AuthService } from '../authService'
 import { DEMO_USER_ID } from '../taskService'
 
 export const MOCK_AUTH_ACCOUNTS_KEY = 'todoapp:v1:auth:accounts'
@@ -19,6 +19,7 @@ interface StoredDemoAccount {
 export interface MockAuthServiceOptions {
   storage?: Storage
   seedDemoAccount?: boolean
+  googleDemoEmail?: string
 }
 
 type AuthListener = (user: AuthUser | null) => void
@@ -50,6 +51,7 @@ function toError(error: unknown, fallback: string): Error {
 export function createMockAuthService(options: MockAuthServiceOptions = {}): AuthService {
   const listeners = new Set<AuthListener>()
   const seedDemoAccount = options.seedDemoAccount ?? true
+  const googleDemoEmail = normalizeEmail(options.googleDemoEmail ?? DEMO_GOOGLE_EMAIL)
 
   function getStorage(): Storage {
     if (options.storage) {
@@ -231,6 +233,29 @@ export function createMockAuthService(options: MockAuthServiceOptions = {}): Aut
       notify(user)
 
       return user
+    },
+
+    async loginWithGoogle(): Promise<AuthUser> {
+      const accounts = readAccounts()
+      const existing = accounts.find((account) => account.email === googleDemoEmail)
+
+      if (existing) {
+        const user: AuthUser = { uid: existing.uid, email: existing.email }
+        writeSession(user)
+        notify(user)
+        return user
+      }
+
+      const created: StoredDemoAccount = {
+        uid: generateUserId(),
+        email: googleDemoEmail,
+      }
+
+      writeAccounts([...accounts, created])
+      writeSession(created)
+      notify(created)
+
+      return { uid: created.uid, email: created.email }
     },
 
     async logout(): Promise<void> {

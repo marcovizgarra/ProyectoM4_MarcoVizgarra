@@ -117,7 +117,16 @@ Este archivo registra hechos y reflexiones, no inventar revisiones, resultados n
 - **Decisión humana y justificación:** El usuario aprobó aplicar el override específico `jwks-rsa > jose: ^5.10.0` en la misma rama `feat/stage-2-4-aws-ses-email` para redeploy directo en Vercel manteniendo `firebase-admin@14.7.0` y sin debilitar validaciones ni seguridad.
 - **Código revisado y explicación propia:** Pendiente de notas propias del usuario.
 - **Pruebas reales y errores/correcciones:** Confirmado `npm ls` (`jose@5.10.0`), carga real bajo `node --no-experimental-require-module` resolviendo `jose` a `dist/node/cjs/index.js`, `npm audit` (0 vulnerabilidades), `npm run build`, `npm run lint` y `npm run test` (18 archivos, 68/68 tests incluyendo `tests/api/sendSummaryEntrypoint.test.ts`). Confirmado que `NODE_OPTIONS` deja de ser necesario en Vercel (mantener Node 24.x limpio).
-- **Aprendizaje y pendientes:** Lección clave sobre dependencias transitivas y compatibilidad CJS/ESM: los tests unitarios con mocks no sustituyen pruebas de carga real del entrypoint ni pruebas en Preview/producción. Pendiente autorización de commit/push y validación real en Vercel.
+- **Aprendizaje y pendientes:** Lección clave sobre dependencias transitivas y compatibilidad CJS/ESM: los tests unitarios con mocks no sustituyen pruebas de carga real del entrypoint ni pruebas en Preview/producción. Tras agregar logging sanitizado por código de error (`011c67a`), se identificó `app/invalid-credential` en `FIREBASE_PRIVATE_KEY` en Vercel Preview; al corregirlo, el usuario confirmó envío real exitoso («Resumen enviado!»).
+
+## 2026-12-16 — Antigravity / Etapa 2.5 (Autenticación con Google)
+- **Fecha / herramienta / etapa:** 2026-12-16 / Antigravity / Etapa 2.5 (GoogleAuthProvider + signInWithPopup).
+- **Solicitud y contexto:** Tras validar el envío real de resumen con AWS SES en Vercel, el usuario solicitó incorporar autenticación con Google como Etapa 2.5 antes de avanzar al Bloque C (3.1), autorizando actualizar `03-ROADMAP.md`, `07-PROGRESS.md` y `08-AI-LOG.md`.
+- **Propuesta de IA:** Extender `AuthService` con `loginWithGoogle()`, implementar `GoogleAuthProvider` (`prompt: 'select_account'`) + `signInWithPopup` en `firebaseAuthService.ts` con proyección `{ uid, email }` y manejo de errores/cancelación del popup, reutilizar `uid` en `mockAuthService.ts` para cuentas previas con el mismo correo, agregar el botón «Continuar con Google» en `LoginPage` y `RegisterPage` y documentar la configuración de Firebase Console y Authorized domains de Vercel.
+- **Decisión humana y justificación:** El usuario aprobó el plan completo para implementarlo en la nueva rama `feat/stage-2-5-google-auth`.
+- **Código revisado y explicación propia:** Pendiente de revisión y notas propias del usuario.
+- **Pruebas reales y errores/correcciones:** `npm audit` (0 vulnerabilidades), `npm run build`, `npm run lint` y `npm run test` (18 archivos, 71/71 tests incluyendo `signInWithPopup`, errores de popup, reutilización de `uid` en mock y flujo UI en Login/Register) pasaron al primer intento con exit code `0`.
+- **Aprendizaje y pendientes:** Pendiente habilitación del proveedor Google y dominios autorizados en Firebase Console, prueba real del usuario en local/Vercel y autorización del commit.
 
 ## Plantilla por intervención
 Fecha / herramienta / etapa:

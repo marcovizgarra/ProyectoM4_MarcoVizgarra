@@ -1,6 +1,6 @@
 # Estado de implementación
-Fecha: 2026-12-16. Etapa actual: 2.4 (Bloque B — Vercel Function + AWS SES y validación de identidad) — implementada en `feat/stage-2-4-aws-ses-email`, pendiente de prueba de envío real controlado (con variables de servidor configuradas en `.env` / Vercel) y aprobación humana.
-Etapas 1.0–2.3 completadas y commiteadas (`2.1`, `2.2` y `2.3` pusheadas a `origin` con Auth/Firestore reales y 6/6 tests del Emulator en verde). En `feat/stage-2-4-aws-ses-email` se implementó `POST /api/send-summary` con Firebase Admin + AWS SES y el cliente `ApiEmailService`.
+Fecha: 2026-12-16. Etapa actual: 2.5 (Bloque B — Autenticación con Google) — implementada en `feat/stage-2-5-google-auth`, pendiente de configuración en Firebase Console (proveedor Google + dominios autorizados), prueba real y aprobación humana.
+Etapas 1.0–2.4 completadas y verificadas en entorno real (Auth, Firestore + `onSnapshot`, Emulator rules 6/6 y envío real de resumen AWS SES en Vercel tras corregir `ERR_REQUIRE_ESM` y el formato de `FIREBASE_PRIVATE_KEY` en Preview).
 
 | Etapa | Estado |
 |---|---|
@@ -9,8 +9,34 @@ Etapas 1.0–2.3 completadas y commiteadas (`2.1`, `2.2` y `2.3` pusheadas a `or
 | 2.1 | Commiteada y pusheada (`f48bef1`); Auth real verificado por el usuario |
 | 2.2 | Commiteada y pusheada (`23a08f3`); Firestore y `onSnapshot` reales verificados por el usuario |
 | 2.3 | Commiteada y pusheada (`34bb26e`); 6/6 tests de reglas reales en Firestore Emulator |
-| 2.4 | Implementada y corregido incidente `ERR_REQUIRE_ESM` en `feat/stage-2-4-aws-ses-email`; build/lint/audit/tests (68/68) en verde; pendiente redeploy y prueba real en Vercel |
+| 2.4 | Commiteada y pusheada (`6f0a085`, `968288e`, `011c67a`); envío real AWS SES verificado por el usuario en Vercel |
+| 2.5 | Implementada en `feat/stage-2-5-google-auth`; build/lint/audit/tests (71/71) en verde; pendiente habilitación en Firebase Console, prueba real y aprobación humana |
 | 3.1–3.3 | Pendientes (Bloque C) |
+
+## Registro Etapa 2.5
+- **Fecha, rama/commit, etapa:** 2026-12-16 · rama `feat/stage-2-5-google-auth` (creada desde `feat/stage-2-4-aws-ses-email` `011c67a`, sin commit aún) · Etapa 2.5.
+- **Cambios y decisiones:**
+  - Contrato `AuthService` (`src/services/authService.ts`) ampliado con `loginWithGoogle(): Promise<AuthUser>` y constante `DEMO_GOOGLE_EMAIL`.
+  - `src/services/firebase/firebaseAuthService.ts`: implementado `loginWithGoogle` con `GoogleAuthProvider` (`prompt: 'select_account'`) y `signInWithPopup`, proyección estricta a `{ uid, email }` (sin exponer tokens) y traducción de errores `auth/popup-closed-by-user`, `auth/cancelled-popup-request`, `auth/popup-blocked`, `auth/unauthorized-domain`, `auth/account-exists-with-different-credential` y `auth/operation-not-allowed`.
+  - `src/services/mocks/mockAuthService.ts`: implementado `loginWithGoogle` reutilizando la cuenta y el `uid` existentes si el correo ya estaba registrado (sin duplicar usuarios ni guardar contraseñas).
+  - `AuthContext`, `Icons` (`GoogleIcon`), `LoginPage`, `RegisterPage` y `AuthPages.css`: agregado separador y botón responsive **«Continuar con Google»** con estado de carga («Conectando con Google...»), bloqueo de envíos concurrentes y recuperación limpia ante cancelación del popup.
+  - Compatibilidad con Firestore y AWS SES intacta: las tareas siguen aisladas por `uid` y `POST /api/send-summary` verifica el ID token estándar emitido por Firebase Auth.
+- **Configuración requerida en Firebase Console y Vercel (para prueba real):**
+  1. **Firebase Console → Authentication → Sign-in method → Google:** habilitar proveedor y elegir correo de soporte (*Project support email*).
+  2. **Firebase Console → Authentication → Settings → User account linking:** verificar que esté activo **«Create one account per email address»** (opción por defecto) para evitar duplicaciones de usuario y conservar acceso a las tareas ante cuentas previamente registradas con el mismo correo.
+  3. **Firebase Console → Authentication → Settings → Authorized domains:** comprobar `localhost` (desarrollo) y agregar el dominio exacto de producción en Vercel (y, si se prueba en Preview, el host del Preview; Firebase no admite wildcards `*.vercel.app`).
+  4. **AWS SES (Sandbox):** si la cuenta SES sigue en Sandbox, el correo de la cuenta Google de prueba también debe estar verificado en AWS SES para recibir el resumen.
+- **Comandos, resultados y pruebas manuales:**
+  - `npm audit` → exit code `0` (0 vulnerabilidades).
+  - `npm run build` (`tsc -b && vite build`) → exit code `0` (101 módulos transformados).
+  - `npm run lint` (`eslint .`) → exit code `0` (0 errores/advertencias).
+  - `npm run test` (`vitest run`) → exit code `0` (18 archivos, **71/71 tests aprobados**).
+  - Prueba manual con Google real: **pendiente** por parte del usuario tras habilitar Google y dominios autorizados en Firebase Console.
+- **Limitaciones y pendientes:**
+  - Habilitar Google + Authorized domains en Firebase Console y verificar en `npm run dev` / Vercel: acceso con Google desde Login y Register, cancelación del popup, cuenta previa con mismo correo sin perder tareas, logout y envío de resumen AWS SES.
+  - Aprobación humana de la etapa 2.5 y autorización explícita de commit (`feat: add google authentication with firebase`).
+  - Próxima etapa tras aprobación: **Bloque C — 3.1 (Testing integral y seguridad)**.
+- **Aprobación del usuario:** Pendiente.
 
 ## Registro Etapa 2.4
 - **Fecha, rama/commit, etapa:** 2026-12-16 · rama `feat/stage-2-4-aws-ses-email` (creada desde `feat/stage-2-3-firestore-rules-tests` `34bb26e`, sin commit aún) · Etapa 2.4.

@@ -51,6 +51,7 @@ describe('Etapa 1.5 — Flujo de autenticación mock, rutas protegidas y aislami
         return vi.fn()
       }),
       login: vi.fn(),
+      loginWithGoogle: vi.fn(),
       register: vi.fn(),
       logout: vi.fn(),
     }
@@ -180,5 +181,77 @@ describe('Etapa 1.5 — Flujo de autenticación mock, rutas protegidas y aislami
     // Verificar que el menú de usuario muestra el email de cuenta 2
     await user.click(screen.getByRole('button', { name: /menú de usuario/i }))
     expect(screen.getByText('usuario2@ejemplo.com')).toBeInTheDocument()
+  })
+
+  it('permite iniciar sesión con Google desde Login y Register, maneja loading/cancelación y preserva tareas del mismo correo', async () => {
+    const user = userEvent.setup()
+    let rejectPopup: ((error: Error) => void) | null = null
+    let attempt = 0
+
+    const baseAuth = createMockAuthService({
+      seedDemoAccount: true,
+      googleDemoEmail: DEMO_USER_EMAIL,
+    })
+    const googleControlledAuth: AuthService = {
+      ...baseAuth,
+      loginWithGoogle: vi.fn(() => {
+        attempt += 1
+        if (attempt === 1) {
+          return new Promise<AuthUser>((_resolve, reject) => {
+            rejectPopup = reject
+          })
+        }
+        return baseAuth.loginWithGoogle()
+      }),
+    }
+    const taskService = createMockTaskService({
+      seedByUserId: {
+        [DEMO_USER_ID]: () => createDemoSeedTasks(DEMO_USER_ID),
+      },
+    })
+
+    render(
+      <MemoryRouter initialEntries={['/login']}>
+        <App authService={googleControlledAuth} taskService={taskService} />
+      </MemoryRouter>,
+    )
+
+    const googleButton = await screen.findByRole('button', {
+      name: /continuar con google/i,
+    })
+    await user.click(googleButton)
+
+    // Estado de carga mientras la ventana emergente está abierta
+    const pendingGoogleBtn = screen.getByRole('button', {
+      name: /conectando con google/i,
+    })
+    expect(pendingGoogleBtn).toBeDisabled()
+    expect(pendingGoogleBtn).toHaveAttribute('aria-busy', 'true')
+
+    // Simular cierre/cancelación de ventana emergente por el usuario
+    act(() => {
+      rejectPopup?.(new Error('Cancelaste el inicio de sesión con Google.'))
+    })
+
+    expect(
+      await screen.findByText(/cancelaste el inicio de sesión con google/i),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: /continuar con google/i }),
+    ).toBeEnabled()
+
+    // Navegar a /register y acceder con Google reutilizando la cuenta demo sin perder sus 12 tareas
+    await user.click(screen.getByRole('link', { name: /registrate/i }))
+    await screen.findByRole('heading', { level: 1, name: /crear cuenta/i })
+
+    await user.click(screen.getByRole('button', { name: /continuar con google/i }))
+
+    const listRegion = await screen.findByRole('region', { name: /lista de tareas/i })
+    await waitFor(() => {
+      expect(within(listRegion).getAllByRole('article')).toHaveLength(12)
+    })
+
+    await user.click(screen.getByRole('button', { name: /menú de usuario/i }))
+    expect(screen.getByText(DEMO_USER_EMAIL)).toBeInTheDocument()
   })
 })

@@ -2,7 +2,7 @@ import { useEffect, useId, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
-import { EyeIcon, EyeOffIcon, TodoIcon } from '../components/ui/Icons'
+import { EyeIcon, EyeOffIcon, GoogleIcon, TodoIcon } from '../components/ui/Icons'
 import { useAuth } from '../hooks/useAuth'
 import {
   hasAuthFormErrors,
@@ -13,7 +13,14 @@ import './AuthPages.css'
 
 export function RegisterPage() {
   const navigate = useNavigate()
-  const { register, isSubmitting, isDemoMode, error: authError, clearError } = useAuth()
+  const {
+    register,
+    loginWithGoogle,
+    isSubmitting,
+    isDemoMode,
+    error: authError,
+    clearError,
+  } = useAuth()
 
   const idPrefix = useId()
   const [email, setEmail] = useState('')
@@ -21,6 +28,7 @@ export function RegisterPage() {
   const [confirmPassword, setConfirmPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
+  const [isGooglePending, setIsGooglePending] = useState(false)
   const [fieldErrors, setFieldErrors] = useState<AuthFormErrors>({})
   const [submitError, setSubmitError] = useState<string | null>(null)
 
@@ -58,6 +66,24 @@ export function RegisterPage() {
       setSubmitError(
         err instanceof Error ? err.message : 'No pudimos crear tu cuenta.',
       )
+    }
+  }
+
+  const handleGoogleSignIn = async () => {
+    setSubmitError(null)
+    setFieldErrors({})
+    clearError()
+    setIsGooglePending(true)
+
+    try {
+      await loginWithGoogle()
+      navigate('/', { replace: true })
+    } catch (err) {
+      setSubmitError(
+        err instanceof Error ? err.message : 'No pudimos iniciar sesión con Google.',
+      )
+    } finally {
+      setIsGooglePending(false)
     }
   }
 
@@ -210,9 +236,29 @@ export function RegisterPage() {
           ) : null}
 
           <Button type="submit" variant="primary" fullWidth disabled={isSubmitting}>
-            {isSubmitting ? 'Creando cuenta...' : 'Crear cuenta'}
+            {isSubmitting && !isGooglePending ? 'Creando cuenta...' : 'Crear cuenta'}
           </Button>
         </form>
+
+        <div className="auth-divider" aria-hidden="true">
+          <span>o</span>
+        </div>
+
+        <Button
+          variant="secondary"
+          fullWidth
+          className="auth-google-btn"
+          disabled={isSubmitting}
+          aria-busy={isGooglePending}
+          onClick={() => {
+            void handleGoogleSignIn()
+          }}
+        >
+          <GoogleIcon size={18} />
+          <span>
+            {isGooglePending ? 'Conectando con Google...' : 'Continuar con Google'}
+          </span>
+        </Button>
 
         <p className="auth-card__footer">
           ¿Ya tenés cuenta?{' '}

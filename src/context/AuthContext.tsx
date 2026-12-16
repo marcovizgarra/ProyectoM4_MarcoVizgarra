@@ -89,6 +89,20 @@ export function AuthProvider({
     [service],
   )
 
+  const loginWithGoogle = useCallback(async () => {
+    setIsSubmitting(true)
+    setSnapshot((prev) => ({ ...prev, error: null }))
+    try {
+      return await service.loginWithGoogle()
+    } catch (err) {
+      const message = getErrorMessage(err, 'No pudimos iniciar sesión con Google.')
+      setSnapshot((prev) => ({ ...prev, error: message }))
+      throw new Error(message, { cause: err })
+    } finally {
+      setIsSubmitting(false)
+    }
+  }, [service])
+
   const register = useCallback(
     async (credentials: Credentials) => {
       setIsSubmitting(true)
@@ -127,6 +141,7 @@ export function AuthProvider({
     isSubmitting,
     isDemoMode: resolvedDemoMode,
     login,
+    loginWithGoogle,
     register,
     logout,
     clearError,

@@ -1,8 +1,10 @@
 import {
   createUserWithEmailAndPassword,
   getAuth,
+  GoogleAuthProvider,
   onAuthStateChanged,
   signInWithEmailAndPassword,
+  signInWithPopup,
   signOut,
   type Auth,
   type User,
@@ -21,7 +23,8 @@ const AUTH_ERROR_MESSAGES: Readonly<Record<string, string>> = {
   'auth/invalid-credential': 'Email o contraseña incorrectos.',
   'auth/user-not-found': 'Email o contraseña incorrectos.',
   'auth/wrong-password': 'Email o contraseña incorrectos.',
-  'auth/email-already-in-use': 'Ya existe una cuenta registrada con ese email.',
+  'auth/email-already-in-use':
+    'Ya existe una cuenta registrada con ese email. Iniciá sesión con tu contraseña o con Google.',
   'auth/invalid-email': 'Ingresá un email válido.',
   'auth/weak-password': 'La contraseña es demasiado débil. Usá al menos 6 caracteres.',
   'auth/too-many-requests':
@@ -30,7 +33,16 @@ const AUTH_ERROR_MESSAGES: Readonly<Record<string, string>> = {
     'No pudimos conectarnos con el servidor de autenticación. Verificá tu conexión.',
   'auth/user-disabled': 'Esta cuenta se encuentra deshabilitada.',
   'auth/operation-not-allowed':
-    'El acceso con email y contraseña no está habilitado en Firebase Authentication.',
+    'Este método de acceso no está habilitado en Firebase Authentication.',
+  'auth/popup-closed-by-user': 'Cancelaste el inicio de sesión con Google.',
+  'auth/cancelled-popup-request':
+    'Se canceló la ventana anterior de inicio de sesión con Google.',
+  'auth/popup-blocked':
+    'El navegador bloqueó la ventana emergente de Google. Permití los pop-ups e intentá nuevamente.',
+  'auth/unauthorized-domain':
+    'Este dominio no está autorizado en Firebase Authentication. Agregalo en Authorized domains de Firebase Console.',
+  'auth/account-exists-with-different-credential':
+    'Ya existe una cuenta registrada con ese email mediante otro método de acceso. Iniciá sesión con tu email y contraseña.',
 }
 
 export function mapFirebaseUser(user: User | null): AuthUser | null {
@@ -125,6 +137,26 @@ export function createFirebaseAuthService(authInstance?: Auth): AuthService {
         return mapped
       } catch (error) {
         throw mapFirebaseAuthError(error, 'No pudimos iniciar sesión.')
+      }
+    },
+
+    async loginWithGoogle(): Promise<AuthUser> {
+      const auth = resolveAuth()
+      const provider = new GoogleAuthProvider()
+      provider.setCustomParameters({ prompt: 'select_account' })
+
+      try {
+        const result = await signInWithPopup(auth, provider)
+        const mapped = mapFirebaseUser(result.user)
+        if (!mapped) {
+          throw new Error('No pudimos completar el inicio de sesión con Google.')
+        }
+        return mapped
+      } catch (error) {
+        throw mapFirebaseAuthError(
+          error,
+          'No pudimos iniciar sesión con Google. Intentá nuevamente.',
+        )
       }
     },
 
