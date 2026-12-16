@@ -1,15 +1,35 @@
 # Estado de implementación
-Fecha: 2026-12-16. Etapa actual: 2.2 (Bloque B — Cloud Firestore real, `onSnapshot` y reglas de propietario iniciales) — implementada en `feat/stage-2-2-firestore-tasks`, pendiente de publicación de reglas en Firebase Console, prueba real en dos sesiones y aprobación del usuario.
-Bloque A (1.1–1.7) completado (`0fc4c41`). Etapa 2.1 commiteada y pusheada (`f48bef1`, Firebase Auth real verificado por el usuario con su `.env` local). En `feat/stage-2-2-firestore-tasks` se implementó `FirestoreTaskService` en tiempo real (`onSnapshot`) y `firestore.rules` estrictas por propietario.
+Fecha: 2026-12-16. Etapa actual: 2.3 (Bloque B — Reglas de seguridad y pruebas con Firestore Emulator) — implementada y verificada en `feat/stage-2-3-firestore-rules-tests`, pendiente de revisión y aprobación humana.
+Etapas 1.0–2.2 completadas y commiteadas (`2.1` y `2.2` verificadas contra Firebase Auth y Cloud Firestore reales por el usuario). En `feat/stage-2-3-firestore-rules-tests` se endureció `firestore.rules` y se ejecutó la suite automatizada real contra el Firestore Emulator v1.22.0 (6/6 tests de seguridad en verde).
 
 | Etapa | Estado |
 |---|---|
 | 1.0 | Integrada en `main` (`d68ab26`) |
 | 1.1–1.7 | Completadas en ramas del Bloque A (`0fc4c41`) |
-| 2.1 | Commiteada y pusheada (`f48bef1`); login real verificado por el usuario en Firebase Auth |
-| 2.2 | Verificada en Firestore real por el usuario (`firestore.rules` publicadas, CRUD y `onSnapshot` en dos pantallas); lista para commit en `feat/stage-2-2-firestore-tasks` |
-| 2.3–2.4 | Pendientes (Bloque B) |
+| 2.1 | Commiteada y pusheada (`f48bef1`); login real verificado por el usuario |
+| 2.2 | Commiteada y pusheada (`23a08f3`); CRUD y `onSnapshot` reales verificados por el usuario |
+| 2.3 | Implementada en `feat/stage-2-3-firestore-rules-tests`; Emulator rules (6/6) + build/lint/audit/unit tests (57/57) en verde; pendiente aprobación humana |
+| 2.4 | Pendiente (Bloque B) |
 | 3.1–3.3 | Pendientes (Bloque C) |
+
+## Registro Etapa 2.3
+- **Fecha, rama/commit, etapa:** 2026-12-16 · rama `feat/stage-2-3-firestore-rules-tests` (creada desde `feat/stage-2-2-firestore-tasks` `23a08f3`, sin commit aún) · Etapa 2.3.
+- **Cambios y decisiones:**
+  - Dependencias/entorno: instalado `@firebase/rules-unit-testing` como `devDependency` (0 vulnerabilidades) y Eclipse Temurin JRE 21 (`21.0.13.1`) vía `winget` para ejecutar el Firestore Emulator local.
+  - `firestore.rules`: endurecido `isValidDueDate` con regex `^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$` para rechazar meses/días imposibles también en la capa de reglas.
+  - `firebase.json`, `vitest.rules.config.ts`, `vitest.config.ts`, `tsconfig.node.json` y `package.json`: configurado el emulador en `127.0.0.1:8088` (evitando conflicto con puerto `8080` ocupado) y scripts `test:rules` y `test:rules:emulator`.
+  - `tests/rules/firestore.rules.test.ts`: suite real contra el motor de reglas verificando denegación sin autenticación, CRUD completo del propietario, denegación de lectura/listado/creación/edición/borrado cruzados entre usuarios, inmutabilidad de `userId` y `createdAt`, rechazo de datos inválidos/campos extra/timestamps falsos/otras colecciones, sincronización en tiempo real entre dos sesiones del propietario y cancelación de suscripción (`unsubscribe`).
+- **Comandos, resultados y pruebas manuales:**
+  - `npm run test:rules:emulator` (Firestore Emulator `v1.22.0` + Vitest `vitest.rules.config.ts`) → exit code `0` (1 archivo, **6/6 tests aprobados**).
+  - `npm run build` (`tsc -b && vite build`) → exit code `0` (100 módulos transformados).
+  - `npm run lint` (`eslint .`) → exit code `0` (0 errores/advertencias).
+  - `npm audit` → exit code `0` (0 vulnerabilidades).
+  - `npm run test` (`vitest run`) → exit code `0` (15 archivos, **57/57 tests aprobados**).
+- **Limitaciones y pendientes:**
+  - Actualizar las reglas publicadas en Firebase Console con la versión endurecida de `firestore.rules` (regex de mes/día en `isValidDueDate`).
+  - Aprobación humana de la etapa 2.3 y autorización explícita de commit (`test: verify firestore security rules`).
+  - Próxima etapa tras aprobación: **2.4 (Vercel Function + AWS SES, validación de identidad)**.
+- **Aprobación del usuario:** Pendiente.
 
 ## Registro Etapa 2.2
 - **Fecha, rama/commit, etapa:** 2026-12-16 · rama `feat/stage-2-2-firestore-tasks` (creada desde `feat/stage-2-1-firebase-auth` `f48bef1`, sin commit aún) · Etapa 2.2.

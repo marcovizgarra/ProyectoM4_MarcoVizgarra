@@ -92,6 +92,15 @@ Este archivo registra hechos y reflexiones, no inventar revisiones, resultados n
 - **Pruebas reales y errores/correcciones:** Al correr `vitest run` con `.env` ya presente en disco, `AuthFlow.test.tsx` detectó que `AuthProvider` leía `authMode === 'firebase'` incluso con `MockAuthService` inyectado; se agregó `isDemo?: boolean` en `AuthService` (`true` en mock, `false` en Firebase) para aislar el modo en `AuthProvider`. Tras ajustar también un tipado de callback en el test de Firestore, `npm run build`, `npm run lint`, `npm audit` (0 vulnerabilidades) y `npm run test` (15 archivos, 57/57 tests) pasaron con exit code `0`.
 - **Aprendizaje y pendientes:** El usuario creó la base Firestore `(default)` en modo producción, publicó `firestore.rules`, confirmó el rechazo `permission-denied` previo a publicar y luego verificó CRUD y sincronización en vivo con `onSnapshot` entre dos pantallas. Aprobado el cierre de la Etapa 2.2 para pasar a la Etapa 2.3.
 
+## 2026-12-16 — Antigravity / Etapa 2.3
+- **Fecha / herramienta / etapa:** 2026-12-16 / Antigravity / Etapa 2.3 (Reglas de seguridad y pruebas con Firestore Emulator).
+- **Solicitud y contexto:** Tras commitear y pushear la Etapa 2.2 (`23a08f3`), se detectó ausencia de Java/Firebase CLI y el usuario aprobó instalar Eclipse Temurin JRE 21 y `@firebase/rules-unit-testing` para ejecutar pruebas reales de reglas contra el Firestore Emulator.
+- **Propuesta de IA:** Endurecer el regex de `dueDate` en `firestore.rules`, configurar `firebase.json` + `vitest.rules.config.ts` y escribir `tests/rules/firestore.rules.test.ts` cubriendo todos los casos de seguridad, acceso cruzado, inmutabilidad, datos inválidos, dos sesiones y `unsubscribe`.
+- **Decisión humana y justificación:** El usuario optó por instalar los prerequisitos reales para no depender únicamente de verificación manual ni mocks de frontend.
+- **Código revisado y explicación propia:** Pendiente de revisión y notas propias del usuario.
+- **Pruebas reales y errores/correcciones:** En el primer intento de `npm run test:rules:emulator`, el puerto `8080` estaba ocupado localmente; se configuró el puerto `8088` en `firebase.json` y el test. Tras el ajuste, el Firestore Emulator `v1.22.0` ejecutó `tests/rules/firestore.rules.test.ts` (6/6 tests en verde), además de `npm run build`, `npm run lint`, `npm audit` (0 vulnerabilidades) y `npm run test` (57/57 tests en verde).
+- **Aprendizaje y pendientes:** Queda pendiente republicar en Firebase Console el ajuste menor del regex en `firestore.rules`, la revisión del usuario y la autorización del commit antes de pasar a la Etapa 2.4 (Vercel Function + AWS SES).
+
 ## Plantilla por intervención
 Fecha / herramienta / etapa:
 Solicitud y contexto:
