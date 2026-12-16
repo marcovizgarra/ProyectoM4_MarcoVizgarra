@@ -102,3 +102,31 @@ export function ChevronUpIcon(props: IconProps) {
     </BaseIcon>
   )
 }
+
+export function FlagIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <path d="M5 4v16" />
+      <path d="M5 5h11l-2 4 2 4H5" />
+    </BaseIcon>
+  )
+}
+
+export function CalendarIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <rect x="3" y="5" width="18" height="16" rx="2" />
+      <path d="M16 3v4M8 3v4M3 10h18" />
+    </BaseIcon>
+  )
+}
+
+export function MoreHorizontalIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <circle cx="6" cy="12" r="1.2" fill="currentColor" stroke="none" />
+      <circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none" />
+      <circle cx="18" cy="12" r="1.2" fill="currentColor" stroke="none" />
+    </BaseIcon>
+  )
+}

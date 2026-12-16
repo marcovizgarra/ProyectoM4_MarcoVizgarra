@@ -1,21 +1,26 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { render, screen } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import App from '../src/App'
-import appShellCss from '../src/components/layout/AppShell.css?raw'
-import globalCss from '../src/styles/global.css?raw'
-import tokensCss from '../src/styles/tokens.css?raw'
 
-describe('Etapa 1.1 — Base visual, layout y tokens', () => {
-  it('renderiza la estructura semántica base con header TodoApp, main y footer', () => {
+const readSourceCss = (relativePath: string) =>
+  readFileSync(resolve(process.cwd(), relativePath), 'utf8')
+
+const appShellCss = readSourceCss('src/components/layout/AppShell.css')
+const globalCss = readSourceCss('src/styles/global.css')
+const tokensCss = readSourceCss('src/styles/tokens.css')
+
+describe('App — Base visual, tokens y montaje del dashboard', () => {
+  it('renderiza la estructura semántica base con TodoApp y el dashboard principal', () => {
     render(<App />)
 
     expect(screen.getByRole('banner')).toHaveTextContent('TodoApp')
     expect(screen.getByRole('main')).toBeInTheDocument()
     expect(
-      screen.getByRole('heading', { level: 1, name: /sistema base de todoapp/i }),
+      screen.getByRole('heading', { level: 1, name: /mi espacio de trabajo/i }),
     ).toBeInTheDocument()
-    expect(screen.getByRole('region', { name: /base del sistema de diseño/i })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: /lista de tareas/i })).toBeInTheDocument()
     expect(screen.getByRole('contentinfo')).toBeInTheDocument()
   })
 
@@ -52,28 +57,5 @@ describe('Etapa 1.1 — Base visual, layout y tokens', () => {
     expect(appShellCss).toContain('overflow-y: auto')
     expect(appShellCss).toContain('overflow-x: hidden')
     expect(appShellCss).toContain('@media (max-height: 600px)')
-  })
-
-  it('permite navegar con teclado y desplegar la paleta de tokens con estado accesible', async () => {
-    const user = userEvent.setup()
-    render(<App />)
-
-    const toggleButton = screen.getByRole('button', { name: /ver tokens/i })
-    expect(toggleButton).toHaveAttribute('aria-expanded', 'false')
-    expect(screen.queryByRole('list')).not.toBeInTheDocument()
-
-    await user.tab()
-    expect(toggleButton).toHaveFocus()
-
-    await user.keyboard('{Enter}')
-    expect(toggleButton).toHaveAttribute('aria-expanded', 'true')
-    expect(toggleButton).toHaveAccessibleName(/ocultar tokens/i)
-    expect(screen.getByRole('list')).toBeInTheDocument()
-    expect(screen.getByText('#0F172A')).toBeInTheDocument()
-    expect(screen.getByText('#7C3AED')).toBeInTheDocument()
-
-    await user.keyboard(' ')
-    expect(toggleButton).toHaveAttribute('aria-expanded', 'false')
-    expect(screen.queryByRole('list')).not.toBeInTheDocument()
   })
 })

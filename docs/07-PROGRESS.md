@@ -1,14 +1,35 @@
 # Estado de implementación
-Fecha: 2026-12-15. Etapa actual: 1.1 — implementada en `feat/stage-1-1-design-system`, pendiente de verificación visual manual y aprobación del usuario.
-Base técnica de TodoApp (1.0) integrada en `main` (`d68ab26`). En la rama `feat/stage-1-1-design-system` se implementaron tokens CSS, estilos globales accesibles, layout responsive (`AppShell`, `AppHeader`), componentes UI base (`Button`, `Card`, `Icons`) y la configuración de Vitest + React Testing Library (`jsdom`, `jest-dom`, `user-event`). Sin dashboard de fixtures, servicios mock ni integraciones reales todavía.
+Fecha: 2026-12-15. Etapa actual: 1.2 — implementada en `feat/stage-1-2-dashboard-layout`, pendiente de verificación visual manual y aprobación del usuario.
+Base técnica (1.0) integrada en `main` (`d68ab26`) y Etapa 1.1 commiteada en `feat/stage-1-1-design-system` (`2238af3`). En la rama `feat/stage-1-2-dashboard-layout` se implementó el dashboard estático con fixtures `12/7/5`, layout con scroll exclusivo en el listado, responsive mobile/tablet/desktop y placeholders visuales claramente inactivos. Sin CRUD, servicios mock ni integraciones reales todavía.
 
 | Etapa | Estado |
 |---|---|
 | 1.0 | Integrada en `main` (`d68ab26`) |
-| 1.1 | Implementada en `feat/stage-1-1-design-system`; build/lint/tests en verde; pendiente verificación visual en navegador y aprobación humana |
-| 1.2–1.7 | Pendientes |
+| 1.1 | Commiteada en `feat/stage-1-1-design-system` (`2238af3`); pendiente merge a `main` |
+| 1.2 | Implementada en `feat/stage-1-2-dashboard-layout`; build/lint/tests en verde; pendiente verificación visual en navegador y aprobación humana |
+| 1.3–1.7 | Pendientes |
 | 2.1–2.4 | Pendientes |
 | 3.1–3.3 | Pendientes |
+
+## Registro Etapa 1.2
+- **Fecha, rama/commit, etapa:** 2026-12-15 · rama `feat/stage-1-2-dashboard-layout` (creada desde `feat/stage-1-1-design-system` `2238af3`, sin commit aún) · Etapa 1.2.
+- **Cambios y decisiones:**
+  - Fixtures estáticas inmutables en `src/data/dashboardFixtures.ts` (12 tareas: 7 completadas y 5 pendientes) y derivaciones de totales (`12/7/5`, `58%`) en render sin estado redundante.
+  - Componentes del dashboard en `src/components/dashboard/`: `WorkspaceHeader`, `StatsCards`, `ProgressSection`, `TasksToolbar`, `TaskCard`, `TaskList`, coordinados por `src/pages/DashboardPage.tsx` y montados en `src/App.tsx` (eliminado `src/App.css`).
+  - Responsive fiel a `04-UI-DESIGN.md` y `dashboard-reference.html`: mobile (`<=767px`) con estadísticas compactas fijas, Hamburger menu exclusivo del progreso (plegado inicial, transición ~300ms, fondos explícitos `#0F172A` / `#1E293B` + `#334155`, reinicio a plegado al cambiar viewport con `matchMedia` y cleanup); tablet (`768–1024px`) con estadísticas horizontales, progreso siempre detallado sobre `#0F172A`, mayor padding inferior de tarjetas (`20px`) y sin Hamburger menu; desktop (`>=1025px`) apilado original.
+  - Barra de progreso con `role="progressbar"` y manejo visual de `0%` (vacío), `1–99%` (fade parcial sin redondear a 100% con pendientes) y `100%` (sólido).
+  - Placeholders visuales de etapas futuras claramente inactivos (`+ Nueva tarea`, filtros `Todas/Pendientes/Completadas`, avatar de usuario, menús `•••` y `Enviar resumen por email` deshabilitados; campana puramente decorativa sin botón falso). En tareas completadas se muestra «Completada» junto a prioridad y vencimiento en tono atenuado para mantenerlos accesibles.
+  - Testing: separado `tsconfig.test.json` para habilitar `node:fs` en pruebas sin contaminar `src/`; desactivado `css: true` en `vitest.config.ts` porque JSDOM fija el viewport en `1024px` e impedía interactuar con el botón exclusivo mobile en pruebas.
+- **Comandos, resultados y pruebas manuales:**
+  - `npm run build` (`tsc -b && vite build`) → exit code `0` (40 módulos transformados, build limpio).
+  - `npm run lint` (`eslint .`) → exit code `0` (0 errores/advertencias).
+  - `npm run test` (`vitest run`) → exit code `0` (4 archivos de prueba, 15/15 tests aprobados).
+  - Verificación visual en navegador: pendiente de comprobación manual por el usuario con `npm run dev` en `360x800`, `767/768`, `768x1024`, `1024/1025`, `1440x900`, altura `<=600px`, zoom `200%`, scroll independiente del listado, plegado/desplegado móvil por click y teclado y `prefers-reduced-motion`.
+- **Limitaciones y pendientes:**
+  - Verificación visual manual en navegador pendiente (en este entorno Chrome DevTools no está conectado).
+  - Aprobación humana de la etapa 1.2 y autorización explícita de commit (`feat: implement dashboard layout`).
+  - Próxima etapa tras aprobación: 1.3 (Tipos, `MockTaskService`, `useTasks`, CRUD y modales con demo uid).
+- **Aprobación del usuario:** Pendiente.
 
 ## Registro Etapa 1.1
 - **Fecha, rama/commit, etapa:** 2026-12-15 · rama `feat/stage-1-1-design-system` (desde `main` `d68ab26`, sin commit aún) · Etapa 1.1.

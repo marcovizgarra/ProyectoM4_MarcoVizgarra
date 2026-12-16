@@ -20,6 +20,15 @@ Este archivo registra hechos y reflexiones, no inventar revisiones, resultados n
 - **Pruebas reales y errores/correcciones:** `npm ci` (0 vulnerabilidades), `npm run build`, `npm run lint` y `npm run test` (8/8 tests en 2 archivos) finalizaron con exit code `0`. `npm run dev` inició en `http://localhost:5173/`, pero la verificación automatizada en Chrome falló al no encontrarse `DevToolsActivePort`; se reportó el error sin afirmar pruebas visuales no ejecutadas.
 - **Aprendizaje y pendientes:** Queda pendiente la verificación visual manual del usuario en los viewports definidos (mobile, tablet, desktop, límites 767/768 y 1024/1025, altura reducida y zoom 200%), su revisión del código y la autorización del commit de cierre.
 
+## 2026-12-15 — Antigravity / Etapa 1.2
+- **Fecha / herramienta / etapa:** 2026-12-15 / Antigravity / Etapa 1.2 (Dashboard estático con fixtures 12/7/5 y responsive aprobado).
+- **Solicitud y contexto:** Tras commitear la Etapa 1.1 (`2238af3`), el usuario pidió pasar a la Etapa 1.2, consultó si convenía trabajar en nueva rama y aprobó crear `feat/stage-1-2-dashboard-layout`.
+- **Propuesta de IA:** Componer `DashboardPage` con `WorkspaceHeader`, `StatsCards`, `ProgressSection`, `TasksToolbar`, `TaskCard` y `TaskList` sobre `AppShell`/`AppHeader`, utilizando fixtures estáticas `12/7/5`, controles placeholder claramente inactivos y el comportamiento responsive completo de mobile/tablet/desktop.
+- **Decisión humana y justificación:** El usuario optó por crear una rama dedicada por etapa (`feat/stage-1-2-dashboard-layout`) y avanzar con el plan presentado (incluyendo mantener prioridad y vencimiento accesibles en tareas completadas).
+- **Código revisado y explicación propia:** Pendiente de revisión y notas propias del usuario.
+- **Pruebas reales y errores/correcciones:** En la primera corrida de tests falló el test del botón Hamburger móvil porque `css: true` en Vitest hace que JSDOM evalúe `@media` contra su ancho fijo interno (`1024px`). Se ajustó `WorkspaceHeader.css` (`display: none` por defecto, `display: grid` en `@media (max-width: 767px)` como la referencia), se removió `css: true` en `vitest.config.ts` y se creó `tsconfig.test.json` para leer los archivos CSS reales con `node:fs` en pruebas sin agregar tipos de Node a `src/`. Luego `npm run build`, `npm run lint` y `npm run test` (4 archivos, 15/15 tests) pasaron con exit code `0`.
+- **Aprendizaje y pendientes:** JSDOM no simula viewports responsivos en CSS; conviene verificar visualmente en navegador real (`npm run dev`) antes de aprobar y commitear la Etapa 1.2.
+
 ## Plantilla por intervención
 Fecha / herramienta / etapa:
 Solicitud y contexto:
