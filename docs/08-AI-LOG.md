@@ -65,6 +65,15 @@ Este archivo registra hechos y reflexiones, no inventar revisiones, resultados n
 - **Pruebas reales y errores/correcciones:** `npm run build`, `npm run lint` y `npm run test` (11 archivos, 43/43 tests incluyendo `mockEmailService.test.ts`, `useEmailSummary.test.tsx` y flujo completo en `DashboardPage.test.tsx`) finalizaron al primer intento con exit code `0`.
 - **Aprendizaje y pendientes:** Queda pendiente la verificación visual manual en navegador (`npm run dev`), la revisión humana y la autorización del commit antes de pasar a la auditoría frontend (Etapa 1.7).
 
+## 2026-12-16 — Antigravity / Etapa 1.7
+- **Fecha / herramienta / etapa:** 2026-12-16 / Antigravity / Etapa 1.7 (Auditoría frontend y regresión del Bloque A).
+- **Solicitud y contexto:** Tras commitear y pushear la Etapa 1.6 (`266706d`), el usuario aprobó ejecutar la auditoría frontend de la Etapa 1.7 en `refactor/stage-1-7-frontend-audit`.
+- **Propuesta de IA:** Auditar `src/` (tipado estricto, desacoplamiento de mocks, secretos y vulnerabilidades), corregir detalles reales de accesibilidad/consistencia (limpieza de error entre `/login` y `/register`, retorno de foco al disparador en `UserMenu` y menú de `TaskCard` al pulsar `Escape`, bloqueo de scroll de fondo en `Modal` y áreas táctiles mobile) y agregar suites de accesibilidad y flujo completo demo.
+- **Decisión humana y justificación:** El usuario aprobó el plan de auditoría y sus correcciones acotadas.
+- **Código revisado y explicación propia:** Pendiente de revisión y notas propias del usuario.
+- **Pruebas reales y errores/correcciones:** En la primera ejecución, `DemoFlow.test.tsx` superó los `5000ms` por defecto al simular ~250 pulsaciones de teclado con `userEvent.setup()`; se configuró `userEvent.setup({ delay: null })` y timeout de `15000ms`, pasando luego en `1.8s`. `npm run build`, `npm run lint`, `npm audit` (0 vulnerabilidades) y `npm run test` (13 archivos, 48/48 tests) finalizaron con exit code `0`.
+- **Aprendizaje y pendientes:** Bloque A completo en frontend mock y verificado con 48 tests; queda pendiente la revisión visual manual del usuario, el cierre/commit de la Etapa 1.7 y la decisión sobre el inicio del Bloque B (Etapa 2.1 Firebase Auth real).
+
 ## Plantilla por intervención
 Fecha / herramienta / etapa:
 Solicitud y contexto:

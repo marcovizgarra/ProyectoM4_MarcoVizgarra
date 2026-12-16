@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from 'react'
+import { useEffect, useId, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
@@ -30,6 +30,13 @@ export function RegisterPage() {
   const passwordErrorId = `${idPrefix}-password-error`
   const confirmId = `${idPrefix}-confirm-password`
   const confirmErrorId = `${idPrefix}-confirm-password-error`
+
+  useEffect(() => {
+    clearError()
+    return () => {
+      clearError()
+    }
+  }, [clearError])
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()

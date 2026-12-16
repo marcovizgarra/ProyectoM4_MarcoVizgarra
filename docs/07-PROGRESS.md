@@ -1,6 +1,6 @@
 # Estado de implementación
-Fecha: 2026-12-16. Etapa actual: 1.6 — implementada en `feat/stage-1-6-mock-email`, pendiente de verificación visual manual y aprobación del usuario.
-Base técnica (1.0) en `main` (`d68ab26`), Etapas 1.1 (`2238af3`), 1.2 (`2d193d8`), 1.3 (`c34dd17`), 1.4 (`f06cadb`) y 1.5 (`5769710`, pusheada a `origin`) commiteadas en sus ramas respectivas. En `feat/stage-1-6-mock-email` se implementaron `EmailService`, `MockEmailService`, `useEmailSummary`, `Toast` accesible y la activación del botón «Enviar resumen por email» con bloqueo contra envíos duplicados y sin correo real. Sin servicios reales todavía (Bloque B).
+Fecha: 2026-12-16. Etapa actual: 1.7 (Auditoría frontend — cierre del Bloque A) — implementada en `refactor/stage-1-7-frontend-audit`, pendiente de verificación visual manual y aprobación del usuario antes del Bloque B.
+Base técnica (1.0) en `main` (`d68ab26`), Etapas 1.1–1.6 commiteadas en sus ramas respectivas (`1.5` y `1.6` pusheadas a `origin`). En `refactor/stage-1-7-frontend-audit` se completó la auditoría integral de calidad, accesibilidad, desacoplamiento y pruebas de regresión del flujo demo completo. Sin servicios reales todavía (Bloque B comienza en 2.1 tras aprobación).
 
 | Etapa | Estado |
 |---|---|
@@ -10,10 +10,31 @@ Base técnica (1.0) en `main` (`d68ab26`), Etapas 1.1 (`2238af3`), 1.2 (`2d193d8
 | 1.3 | Commiteada en `feat/stage-1-3-mock-tasks` (`c34dd17`) |
 | 1.4 | Commiteada en `feat/stage-1-4-stats-filters` (`f06cadb`) |
 | 1.5 | Commiteada y pusheada en `feat/stage-1-5-mock-auth` (`5769710`) |
-| 1.6 | Implementada en `feat/stage-1-6-mock-email`; build/lint/tests en verde; pendiente verificación visual en navegador y aprobación humana |
-| 1.7 | Pendiente |
-| 2.1–2.4 | Pendientes |
-| 3.1–3.3 | Pendientes |
+| 1.6 | Commiteada y pusheada en `feat/stage-1-6-mock-email` (`266706d`) |
+| 1.7 | Implementada en `refactor/stage-1-7-frontend-audit`; build/lint/audit/tests (48/48) en verde; pendiente revisión visual y aprobación humana |
+| 2.1–2.4 | Pendientes (Bloque B) |
+| 3.1–3.3 | Pendientes (Bloque C) |
+
+## Registro Etapa 1.7
+- **Fecha, rama/commit, etapa:** 2026-12-16 · rama `refactor/stage-1-7-frontend-audit` (creada desde `feat/stage-1-6-mock-email` `266706d`, sin commit aún) · Etapa 1.7 (Auditoría frontend).
+- **Cambios y decisiones:**
+  - Auditoría estática de `src/`: confirmado cero uso de `any`, cero `console.*`, cero secretos/`VITE_`, cero imports directos a `src/services/mocks/` fuera de `src/services/index.ts`, y 0 vulnerabilidades en `npm audit`.
+  - Correcciones de accesibilidad y consistencia:
+    - `LoginPage` y `RegisterPage`: limpieza de `authError` al montar/desmontar para evitar arrastre de errores al navegar entre `/login` y `/register`.
+    - `UserMenu` y menú `•••` de `TaskCard`: restauración explícita del foco en el botón disparador al cerrar con `Escape` y ampliación del área táctil mobile (`38px`) en controles de `TaskCard`.
+    - `Modal`: bloqueo de `document.body.style.overflow = 'hidden'` mientras está abierto con restauración en cleanup.
+  - Pruebas agregadas: `tests/components/accessibility.test.tsx` (focus trap, bloqueo/restauración de scroll y foco, limpieza de error auth) y `tests/e2e/DemoFlow.test.tsx` (flujo completo demo del Bloque A: ruta privada → registro → estado vacío → CRUD + vencidas + título largo → filtros sin alterar totales → orden prioridad → toggle 100% → email mock + toast → logout → login cuenta demo con aislamiento y recarga).
+- **Comandos, resultados y pruebas manuales:**
+  - `npm run build` (`tsc -b && vite build`) → exit code `0` (79 módulos transformados).
+  - `npm run lint` (`eslint .`) → exit code `0` (0 errores/advertencias).
+  - `npm audit` → exit code `0` (0 vulnerabilidades).
+  - `npm run test` (`vitest run`) → exit code `0` (13 archivos de prueba, 48/48 tests aprobados).
+  - Verificación visual en navegador: pendiente de recorrido manual completo por el usuario con `npm run dev` en mobile (`360x800`), tablet (`768x1024`) y desktop (`1440x900`).
+- **Limitaciones y pendientes:**
+  - Verificación visual manual en navegador pendiente (Chrome DevTools no conectado).
+  - Aprobación humana del cierre de la Etapa 1.7 / Bloque A y autorización explícita de commit (`refactor: improve frontend quality and consistency`) y eventual integración en `main` antes del Bloque B.
+  - Próxima etapa tras aprobación: **2.1 (Firebase Auth real — Bloque B)**.
+- **Aprobación del usuario:** Pendiente.
 
 ## Registro Etapa 1.6
 - **Fecha, rama/commit, etapa:** 2026-12-16 · rama `feat/stage-1-6-mock-email` (creada desde `feat/stage-1-5-mock-auth` `5769710`, sin commit aún) · Etapa 1.6.

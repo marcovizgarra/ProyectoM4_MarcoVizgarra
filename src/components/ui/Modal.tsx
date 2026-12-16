@@ -43,6 +43,8 @@ export function Modal({
 
     const previouslyFocused =
       document.activeElement instanceof HTMLElement ? document.activeElement : null
+    const previousBodyOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
     const dialogNode = dialogRef.current
 
     if (dialogNode) {
@@ -97,6 +99,7 @@ export function Modal({
 
     return () => {
       document.removeEventListener('keydown', handleKeyDown)
+      document.body.style.overflow = previousBodyOverflow
       if (previouslyFocused && previouslyFocused.isConnected) {
         previouslyFocused.focus()
       }

@@ -41,6 +41,7 @@ export function TaskCard({
   onDelete,
 }: TaskCardProps) {
   const menuWrapRef = useRef<HTMLDivElement>(null)
+  const menuTriggerRef = useRef<HTMLButtonElement>(null)
   const priorityLabel = PRIORITY_LABEL[task.priority]
   const dueDateLabel = task.dueDate ? formatDueDate(task.dueDate) : null
   const overdue = isTaskOverdue(task, todayLocal)
@@ -63,7 +64,9 @@ export function TaskCard({
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
+        event.preventDefault()
         onCloseMenu()
+        menuTriggerRef.current?.focus()
       }
     }
 
@@ -103,6 +106,7 @@ export function TaskCard({
 
         <div className="task-card__menu-wrap" ref={menuWrapRef}>
           <button
+            ref={menuTriggerRef}
             type="button"
             className="task-card__menu"
             disabled={isPending}

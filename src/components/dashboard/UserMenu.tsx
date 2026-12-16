@@ -11,6 +11,7 @@ export interface UserMenuProps {
 export function UserMenu({ email, isBusy = false, onLogout }: UserMenuProps) {
   const [isOpen, setIsOpen] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
     if (!isOpen) {
@@ -29,7 +30,9 @@ export function UserMenu({ email, isBusy = false, onLogout }: UserMenuProps) {
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
+        event.preventDefault()
         setIsOpen(false)
+        triggerRef.current?.focus()
       }
     }
 
@@ -49,6 +52,7 @@ export function UserMenu({ email, isBusy = false, onLogout }: UserMenuProps) {
   return (
     <div className="user-menu" ref={containerRef}>
       <button
+        ref={triggerRef}
         type="button"
         className="user-menu__trigger"
         aria-haspopup="menu"
