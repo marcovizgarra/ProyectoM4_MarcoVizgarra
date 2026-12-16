@@ -1,18 +1,25 @@
-import { useEffect, useState } from 'react'
+import { useContext, useEffect, useState } from 'react'
 import { DeleteTaskModal } from '../components/dashboard/DeleteTaskModal'
 import { ProgressSection } from '../components/dashboard/ProgressSection'
 import { StatsCards } from '../components/dashboard/StatsCards'
 import { TaskForm } from '../components/dashboard/TaskForm'
 import { TaskList } from '../components/dashboard/TaskList'
 import { TasksToolbar } from '../components/dashboard/TasksToolbar'
+import { UserMenu } from '../components/dashboard/UserMenu'
 import { WorkspaceHeader } from '../components/dashboard/WorkspaceHeader'
 import { AppHeader } from '../components/layout/AppHeader'
 import { AppShell } from '../components/layout/AppShell'
 import { Button } from '../components/ui/Button'
-import { BellIcon, MailIcon, UserIcon } from '../components/ui/Icons'
+import { BellIcon, MailIcon } from '../components/ui/Icons'
 import { Modal } from '../components/ui/Modal'
+import { AuthContext } from '../context/authContextValue'
 import { useTasks } from '../hooks/useTasks'
-import { DEMO_USER_ID, taskService as defaultTaskService, type TaskService } from '../services'
+import {
+  DEMO_USER_EMAIL,
+  DEMO_USER_ID,
+  taskService as defaultTaskService,
+  type TaskService,
+} from '../services'
 import type { DateOnly, Task, TaskFormValues } from '../types/task'
 import {
   filterAndSortTasks,
@@ -31,15 +38,26 @@ type FormModalState =
 
 export interface DashboardPageProps {
   userId?: string
+  userEmail?: string | null
+  onLogout?: () => Promise<void>
   service?: TaskService
   todayLocal?: DateOnly
 }
 
 export function DashboardPage({
-  userId = DEMO_USER_ID,
+  userId,
+  userEmail,
+  onLogout,
   service = defaultTaskService,
   todayLocal,
 }: DashboardPageProps) {
+  const auth = useContext(AuthContext)
+  const resolvedUserId = userId ?? auth?.user?.uid ?? DEMO_USER_ID
+  const resolvedEmail =
+    userEmail !== undefined ? userEmail : (auth?.user?.email ?? DEMO_USER_EMAIL)
+  const resolvedLogout = onLogout ?? auth?.logout ?? (async () => {})
+  const isLoggingOut = auth?.isSubmitting ?? false
+
   const [isProgressExpanded, setIsProgressExpanded] = useState(false)
   const [activeFilter, setActiveFilter] = useState<TaskFilter>('all')
   const [sortBy, setSortBy] = useState<TaskSort>('created-desc')
@@ -60,7 +78,7 @@ export function DashboardPage({
     updateTask,
     toggleTask,
     deleteTask,
-  } = useTasks(userId, service)
+  } = useTasks(resolvedUserId, service)
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
@@ -165,15 +183,11 @@ export function DashboardPage({
                 <span className="dashboard-header__bell" aria-hidden="true">
                   <BellIcon size={20} />
                 </span>
-                <button
-                  type="button"
-                  className="dashboard-header__avatar"
-                  disabled
-                  aria-label="Menú de usuario (disponible en etapa 1.5)"
-                  title="Menú de usuario disponible en etapa 1.5"
-                >
-                  <UserIcon size={20} />
-                </button>
+                <UserMenu
+                  email={resolvedEmail}
+                  isBusy={isLoggingOut}
+                  onLogout={resolvedLogout}
+                />
               </>
             }
           />

@@ -1,6 +1,6 @@
 # Estado de implementación
-Fecha: 2026-12-15. Etapa actual: 1.4 — implementada en `feat/stage-1-4-stats-filters`, pendiente de verificación visual manual y aprobación del usuario.
-Base técnica (1.0) en `main` (`d68ab26`), Etapas 1.1 (`2238af3`), 1.2 (`2d193d8`) y 1.3 (`c34dd17`) commiteadas en sus ramas respectivas. En `feat/stage-1-4-stats-filters` se incorporaron estadísticas derivadas en `src/utils/taskStats.ts`, filtros funcionales (`Todas/Pendientes/Completadas`), orden estable (`Recientes`, `Prioridad`, `Vencimiento`), detección de vencimientos por día local y estado vacío filtrado. Sin auth mock (1.5), email mock (1.6) ni servicios reales todavía.
+Fecha: 2026-12-15. Etapa actual: 1.5 — implementada en `feat/stage-1-5-mock-auth`, pendiente de verificación visual manual y aprobación del usuario.
+Base técnica (1.0) en `main` (`d68ab26`), Etapas 1.1 (`2238af3`), 1.2 (`2d193d8`), 1.3 (`c34dd17`) y 1.4 (`f06cadb`) commiteadas en sus ramas respectivas. En `feat/stage-1-5-mock-auth` se agregó `react-router-dom`, `MockAuthService` sin persistencia de contraseñas, `AuthProvider`/`useAuth`, rutas protegidas (`ProtectedRoute`, `PublicOnlyRoute`), `LoginPage`, `RegisterPage`, `UserMenu` y aislamiento de tareas por `uid` de sesión. Sin email mock (1.6) ni servicios reales todavía.
 
 | Etapa | Estado |
 |---|---|
@@ -8,10 +8,34 @@ Base técnica (1.0) en `main` (`d68ab26`), Etapas 1.1 (`2238af3`), 1.2 (`2d193d8
 | 1.1 | Commiteada en `feat/stage-1-1-design-system` (`2238af3`) |
 | 1.2 | Commiteada en `feat/stage-1-2-dashboard-layout` (`2d193d8`) |
 | 1.3 | Commiteada en `feat/stage-1-3-mock-tasks` (`c34dd17`) |
-| 1.4 | Implementada en `feat/stage-1-4-stats-filters`; build/lint/tests en verde; pendiente verificación visual en navegador y aprobación humana |
-| 1.5–1.7 | Pendientes |
+| 1.4 | Commiteada en `feat/stage-1-4-stats-filters` (`f06cadb`) |
+| 1.5 | Implementada en `feat/stage-1-5-mock-auth`; build/lint/tests en verde; pendiente verificación visual en navegador y aprobación humana |
+| 1.6–1.7 | Pendientes |
 | 2.1–2.4 | Pendientes |
 | 3.1–3.3 | Pendientes |
+
+## Registro Etapa 1.5
+- **Fecha, rama/commit, etapa:** 2026-12-15 · rama `feat/stage-1-5-mock-auth` (creada desde `feat/stage-1-4-stats-filters` `f06cadb`, sin commit aún) · Etapa 1.5.
+- **Cambios y decisiones:**
+  - Dependencia de producción agregada según arquitectura: `react-router-dom` (0 vulnerabilidades).
+  - Tipos (`src/types/auth.ts`), validación (`src/utils/authValidation.ts`), contrato `AuthService` (`src/services/authService.ts`) y `MockAuthService` (`src/services/mocks/mockAuthService.ts`) persistiendo únicamente `{ uid, email }` en claves versionadas (`todoapp:v1:auth:accounts`, `todoapp:v1:auth:session`), sin guardar contraseñas ni tokens reales, con cuenta demo pre-sembrada `demo@todoapp.local` (`uid: 'demo-user'`).
+  - `AuthProvider` (`src/context/AuthContext.tsx`) + `useAuth` (`src/hooks/useAuth.ts`) y composición en `src/services/index.ts`.
+  - Rutas SPA en `src/App.tsx` + `BrowserRouter` en `src/main.tsx`, con `ProtectedRoute` y `PublicOnlyRoute` esperando resolución de `loading` antes de redirigir.
+  - Pantallas `LoginPage` y `RegisterPage` centradas en tema oscuro con aviso visible de **Modo demo**, labels visibles, botón accesible mostrar/ocultar contraseña, confirmación de contraseña en registro y enlace cruzado.
+  - `UserMenu` accesible en el header del dashboard mostrando email activo, etiqueta «Modo demo» y `Cerrar sesión`; `DashboardPage` usa `user.uid` de sesión para aislar tareas sin flash al cambiar de cuenta.
+- **Comandos, resultados y pruebas manuales:**
+  - `npm install react-router-dom` → exit code `0` (4 paquetes agregados, 0 vulnerabilidades).
+  - `npm ci` → exit code `1` por bloqueo `EPERM` de Windows sobre `rolldown-binding.win32-x64-msvc.node` (archivo en uso por otro proceso local); restaurado con `npm install` (exit code `0`, 231 paquetes, 0 vulnerabilidades).
+  - `npm run build` (`tsc -b && vite build`) → exit code `0` (75 módulos transformados).
+  - `npm run lint` (`eslint .`) → exit code `0` (0 errores/advertencias).
+  - `npm run test` (`vitest run`) → exit code `0` (9 archivos de prueba, 38/38 tests aprobados).
+  - Verificación visual en navegador: pendiente de comprobación manual por el usuario con `npm run dev` (`/login`, `/register`, acceso directo a `/`, recarga con sesión, mostrar/ocultar contraseña, `UserMenu`, logout y cambio de cuenta).
+- **Limitaciones y pendientes:**
+  - Verificación visual manual en navegador pendiente (Chrome DevTools no conectado).
+  - `npm ci` requiere cerrar procesos locales que mantengan abierto el binario nativo de Rolldown en Windows.
+  - Aprobación humana de la etapa 1.5 y autorización explícita de commit (`feat: implement mock authentication`).
+  - Próxima etapa tras aprobación: 1.6 (`MockEmailService`, estados y toasts).
+- **Aprobación del usuario:** Pendiente.
 
 ## Registro Etapa 1.4
 - **Fecha, rama/commit, etapa:** 2026-12-15 · rama `feat/stage-1-4-stats-filters` (creada desde `feat/stage-1-3-mock-tasks` `c34dd17`, sin commit aún) · Etapa 1.4.

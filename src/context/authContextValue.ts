@@ -1,0 +1,15 @@
+import { createContext } from 'react'
+import type { AuthUser, Credentials } from '../types/auth'
+
+export interface AuthContextValue {
+  readonly user: AuthUser | null
+  readonly loading: boolean
+  readonly error: string | null
+  readonly isSubmitting: boolean
+  readonly login: (credentials: Credentials) => Promise<AuthUser>
+  readonly register: (credentials: Credentials) => Promise<AuthUser>
+  readonly logout: () => Promise<void>
+  readonly clearError: () => void
+}
+
+export const AuthContext = createContext<AuthContextValue | null>(null)

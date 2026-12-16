@@ -1,0 +1,19 @@
+.route-loader {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+  background-color: var(--color-bg);
+}
+
+.route-loader__card {
+  width: 100%;
+  max-width: 340px;
+  padding: var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
+  text-align: center;
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+}

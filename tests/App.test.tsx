@@ -1,8 +1,12 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { MemoryRouter } from 'react-router-dom'
+import { beforeEach, describe, expect, it } from 'vitest'
 import App from '../src/App'
+import { DEMO_USER_EMAIL } from '../src/services'
+import { createMockAuthService } from '../src/services/mocks/mockAuthService'
+import { createMockTaskService } from '../src/services/mocks/mockTaskService'
 
 const readSourceCss = (relativePath: string) =>
   readFileSync(resolve(process.cwd(), relativePath), 'utf8')
@@ -11,11 +15,23 @@ const appShellCss = readSourceCss('src/components/layout/AppShell.css')
 const globalCss = readSourceCss('src/styles/global.css')
 const tokensCss = readSourceCss('src/styles/tokens.css')
 
-describe('App — Base visual, tokens y montaje del dashboard', () => {
-  it('renderiza la estructura semántica base con TodoApp y el dashboard principal', () => {
-    render(<App />)
+describe('App — Base visual, tokens y montaje con enrutamiento', () => {
+  beforeEach(() => {
+    window.localStorage.clear()
+  })
 
-    expect(screen.getByRole('banner')).toHaveTextContent('TodoApp')
+  it('renderiza la estructura semántica del dashboard cuando hay sesión activa', async () => {
+    const authService = createMockAuthService({ seedDemoAccount: true })
+    const taskService = createMockTaskService()
+    await authService.login({ email: DEMO_USER_EMAIL, password: 'password123' })
+
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <App authService={authService} taskService={taskService} />
+      </MemoryRouter>,
+    )
+
+    expect(await screen.findByRole('banner')).toHaveTextContent('TodoApp')
     expect(screen.getByRole('main')).toBeInTheDocument()
     expect(
       screen.getByRole('heading', { level: 1, name: /mi espacio de trabajo/i }),

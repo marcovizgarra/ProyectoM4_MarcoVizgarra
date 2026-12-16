@@ -91,13 +91,13 @@ describe('DashboardPage — layout responsive y CRUD mock (Etapas 1.2 y 1.3)', (
     expect(progressRegion).toHaveTextContent('Progreso general - 7 de 12 tareas completadas')
     expect(progressRegion).toHaveTextContent('58%')
 
-    // Controles de etapas 1.5–1.6 siguen claramente inactivos; filtros y orden ya están activos en 1.4
+    // Controles de etapa 1.6 siguen claramente inactivos; filtros, orden y menú usuario ya están activos
     expect(screen.getByRole('button', { name: /^todas$/i })).toBeEnabled()
     expect(screen.getByRole('button', { name: /^pendientes$/i })).toBeEnabled()
     expect(screen.getByRole('button', { name: /^completadas$/i })).toBeEnabled()
     expect(screen.getByLabelText(/ordenar por/i)).toBeEnabled()
+    expect(screen.getByRole('button', { name: /menú de usuario/i })).toBeEnabled()
     expect(screen.getByRole('button', { name: /enviar resumen por email/i })).toBeDisabled()
-    expect(screen.getByRole('button', { name: /menú de usuario/i })).toBeDisabled()
     expect(screen.queryByRole('button', { name: /notificaciones/i })).not.toBeInTheDocument()
 
     // + Nueva tarea está activo desde 1.3
@@ -410,6 +410,9 @@ describe('DashboardPage — layout responsive y CRUD mock (Etapas 1.2 y 1.3)', (
     expect(toggleButton).toHaveAttribute('aria-controls', 'progress-detail')
     expect(progressRegion).not.toHaveClass('progress-panel--expanded')
 
+    // Primer Tab enfoca el menú de usuario (header), segundo Tab el toggle móvil del progreso
+    await user.tab()
+    expect(screen.getByRole('button', { name: /menú de usuario/i })).toHaveFocus()
     await user.tab()
     expect(toggleButton).toHaveFocus()
 
