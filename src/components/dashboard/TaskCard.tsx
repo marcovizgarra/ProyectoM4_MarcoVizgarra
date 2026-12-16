@@ -1,7 +1,6 @@
-import type {
-  DashboardTaskFixture,
-  TaskFixturePriority,
-} from '../../data/dashboardFixtures'
+import { useEffect, useRef } from 'react'
+import type { Priority, Task } from '../../types/task'
+import { formatDueDate } from '../../utils/date'
 import { Card } from '../ui/Card'
 import {
   CalendarIcon,
@@ -13,42 +12,137 @@ import {
 import './TaskCard.css'
 
 export interface TaskCardProps {
-  task: DashboardTaskFixture
+  task: Task
+  isPending?: boolean
+  isMenuOpen: boolean
+  onToggleComplete: (task: Task) => void
+  onToggleMenu: (taskId: string) => void
+  onCloseMenu: () => void
+  onEdit: (task: Task) => void
+  onDelete: (task: Task) => void
 }
 
-const PRIORITY_LABEL: Record<TaskFixturePriority, string> = {
+const PRIORITY_LABEL: Record<Priority, string> = {
   low: 'Baja',
   medium: 'Media',
   high: 'Alta',
 }
 
-export function TaskCard({ task }: TaskCardProps) {
+export function TaskCard({
+  task,
+  isPending = false,
+  isMenuOpen,
+  onToggleComplete,
+  onToggleMenu,
+  onCloseMenu,
+  onEdit,
+  onDelete,
+}: TaskCardProps) {
+  const menuWrapRef = useRef<HTMLDivElement>(null)
   const priorityLabel = PRIORITY_LABEL[task.priority]
+  const dueDateLabel = task.dueDate ? formatDueDate(task.dueDate) : null
   const cardClassName = task.completed ? 'task-card task-card--done' : 'task-card'
+
+  useEffect(() => {
+    if (!isMenuOpen) {
+      return
+    }
+
+    const handlePointerDown = (event: MouseEvent) => {
+      if (
+        menuWrapRef.current &&
+        event.target instanceof Node &&
+        !menuWrapRef.current.contains(event.target)
+      ) {
+        onCloseMenu()
+      }
+    }
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        onCloseMenu()
+      }
+    }
+
+    document.addEventListener('mousedown', handlePointerDown)
+    document.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown)
+      document.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [isMenuOpen, onCloseMenu])
 
   return (
     <Card as="article" className={cardClassName}>
       <div className="task-card__top">
         <div className="task-card__heading">
-          {task.completed ? (
-            <CheckCircleIcon className="task-card__status-icon" size={20} />
-          ) : (
-            <CircleIcon className="task-card__status-icon" size={20} />
-          )}
+          <button
+            type="button"
+            role="checkbox"
+            aria-checked={task.completed}
+            aria-label={
+              task.completed
+                ? `Marcar "${task.title}" como pendiente`
+                : `Marcar "${task.title}" como completada`
+            }
+            className="task-card__toggle"
+            disabled={isPending}
+            onClick={() => onToggleComplete(task)}
+          >
+            {task.completed ? (
+              <CheckCircleIcon size={20} />
+            ) : (
+              <CircleIcon size={20} />
+            )}
+          </button>
           <h3 className="task-card__title">{task.title}</h3>
         </div>
-        <button
-          type="button"
-          className="task-card__menu"
-          disabled
-          aria-label={`Opciones para ${task.title} (disponible en etapa 1.3)`}
-          title="Acciones disponibles en etapa 1.3"
-        >
-          <MoreHorizontalIcon size={18} />
-        </button>
+
+        <div className="task-card__menu-wrap" ref={menuWrapRef}>
+          <button
+            type="button"
+            className="task-card__menu"
+            disabled={isPending}
+            aria-haspopup="menu"
+            aria-expanded={isMenuOpen}
+            aria-label={`Opciones para ${task.title}`}
+            onClick={() => onToggleMenu(task.id)}
+          >
+            <MoreHorizontalIcon size={18} />
+          </button>
+
+          {isMenuOpen ? (
+            <div className="task-card__dropdown" role="menu">
+              <button
+                type="button"
+                role="menuitem"
+                className="task-card__dropdown-item"
+                onClick={() => {
+                  onCloseMenu()
+                  onEdit(task)
+                }}
+              >
+                Editar
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                className="task-card__dropdown-item task-card__dropdown-item--danger"
+                onClick={() => {
+                  onCloseMenu()
+                  onDelete(task)
+                }}
+              >
+                Eliminar
+              </button>
+            </div>
+          ) : null}
+        </div>
       </div>
 
-      <p className="task-card__description">{task.description}</p>
+      {task.description ? (
+        <p className="task-card__description">{task.description}</p>
+      ) : null}
 
       <div className="task-card__meta">
         {task.completed ? (
@@ -59,10 +153,10 @@ export function TaskCard({ task }: TaskCardProps) {
                 <FlagIcon size={13} />
                 <span>Prioridad {priorityLabel}</span>
               </small>
-              {task.dueDateLabel ? (
+              {dueDateLabel ? (
                 <small className="task-card__badge task-card__date">
                   <CalendarIcon size={13} />
-                  <span>{task.dueDateLabel}</span>
+                  <span>{dueDateLabel}</span>
                 </small>
               ) : null}
             </div>
@@ -75,10 +169,10 @@ export function TaskCard({ task }: TaskCardProps) {
               <FlagIcon size={13} />
               <span>{priorityLabel}</span>
             </small>
-            {task.dueDateLabel ? (
+            {dueDateLabel ? (
               <small className="task-card__badge task-card__date">
                 <CalendarIcon size={13} />
-                <span>{task.dueDateLabel}</span>
+                <span>{dueDateLabel}</span>
               </small>
             ) : null}
           </>

@@ -3,7 +3,15 @@ import './TasksToolbar.css'
 
 const FILTER_LABELS = ['Todas', 'Pendientes', 'Completadas'] as const
 
-export function TasksToolbar() {
+export interface TasksToolbarProps {
+  onNewTask: () => void
+  disableNewTask?: boolean
+}
+
+export function TasksToolbar({
+  onNewTask,
+  disableNewTask = false,
+}: TasksToolbarProps) {
   return (
     <div className="tasks-toolbar">
       <div className="tasks-toolbar__row">
@@ -11,9 +19,8 @@ export function TasksToolbar() {
         <Button
           variant="primary"
           size="sm"
-          disabled
-          className="tasks-toolbar__new-btn"
-          title="Creación de tareas disponible en etapa 1.3"
+          disabled={disableNewTask}
+          onClick={onNewTask}
         >
           + Nueva tarea
         </Button>

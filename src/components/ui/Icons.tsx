@@ -130,3 +130,11 @@ export function MoreHorizontalIcon(props: IconProps) {
     </BaseIcon>
   )
 }
+
+export function CloseIcon(props: IconProps) {
+  return (
+    <BaseIcon {...props}>
+      <path d="M18 6 6 18M6 6l12 12" />
+    </BaseIcon>
+  )
+}

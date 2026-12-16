@@ -1,109 +1,116 @@
-export type TaskFixturePriority = 'low' | 'medium' | 'high'
+import type { Task } from '../types/task'
 
-export interface DashboardTaskFixture {
-  readonly id: string
-  readonly title: string
-  readonly description: string
-  readonly completed: boolean
-  readonly priority: TaskFixturePriority
-  readonly dueDateLabel: string | null
-}
+type SeedTaskBlueprint = Omit<Task, 'userId' | 'createdAt' | 'updatedAt'>
 
-export const DASHBOARD_TASK_FIXTURES: readonly DashboardTaskFixture[] = [
+const DEMO_SEED_BLUEPRINTS: readonly SeedTaskBlueprint[] = [
   {
-    id: 'fixture-1',
+    id: 'demo-task-1',
     title: 'Implementar Firebase Auth',
     description: 'Configurar registro, login y persistencia de sesión.',
     completed: false,
     priority: 'high',
-    dueDateLabel: '18 dic.',
+    dueDate: '2026-12-18',
   },
   {
-    id: 'fixture-2',
+    id: 'demo-task-2',
     title: 'Diseñar componentes',
     description: 'Crear componentes reutilizables de la interfaz.',
     completed: false,
     priority: 'medium',
-    dueDateLabel: '20 dic.',
+    dueDate: '2026-12-20',
   },
   {
-    id: 'fixture-3',
+    id: 'demo-task-3',
     title: 'Definir arquitectura',
     description: 'Separación de responsabilidades y servicios.',
     completed: true,
     priority: 'high',
-    dueDateLabel: '12 dic.',
+    dueDate: '2026-12-12',
   },
   {
-    id: 'fixture-4',
+    id: 'demo-task-4',
     title: 'Integrar Cloud Firestore',
     description: 'Persistencia y sincronización.',
     completed: false,
     priority: 'high',
-    dueDateLabel: '21 dic.',
+    dueDate: '2026-12-21',
   },
   {
-    id: 'fixture-5',
+    id: 'demo-task-5',
     title: 'Configurar AWS SES',
     description: 'Notificaciones por email.',
     completed: false,
     priority: 'medium',
-    dueDateLabel: '22 dic.',
+    dueDate: '2026-12-22',
   },
   {
-    id: 'fixture-6',
+    id: 'demo-task-6',
     title: 'Implementar testing',
     description: 'Verificar componentes y operaciones.',
     completed: false,
     priority: 'medium',
-    dueDateLabel: '23 dic.',
+    dueDate: '2026-12-23',
   },
   {
-    id: 'fixture-7',
+    id: 'demo-task-7',
     title: 'Configurar Vite',
     description: 'Inicializar React y TypeScript.',
     completed: true,
     priority: 'low',
-    dueDateLabel: '10 dic.',
+    dueDate: '2026-12-10',
   },
   {
-    id: 'fixture-8',
+    id: 'demo-task-8',
     title: 'Organizar repositorio',
     description: 'Definir estructura.',
     completed: true,
     priority: 'low',
-    dueDateLabel: '11 dic.',
+    dueDate: '2026-12-11',
   },
   {
-    id: 'fixture-9',
+    id: 'demo-task-9',
     title: 'Revisar rúbrica',
     description: 'Identificar requisitos.',
     completed: true,
     priority: 'medium',
-    dueDateLabel: '11 dic.',
+    dueDate: '2026-12-11',
   },
   {
-    id: 'fixture-10',
+    id: 'demo-task-10',
     title: 'Modelar tareas',
     description: 'Definir interfaces.',
     completed: true,
     priority: 'high',
-    dueDateLabel: '13 dic.',
+    dueDate: '2026-12-13',
   },
   {
-    id: 'fixture-11',
+    id: 'demo-task-11',
     title: 'Configurar ESLint',
     description: 'Reglas de calidad.',
     completed: true,
     priority: 'low',
-    dueDateLabel: '13 dic.',
+    dueDate: '2026-12-13',
   },
   {
-    id: 'fixture-12',
+    id: 'demo-task-12',
     title: 'Identidad visual',
     description: 'Seleccionar colores.',
     completed: true,
     priority: 'medium',
-    dueDateLabel: '14 dic.',
+    dueDate: '2026-12-14',
   },
 ]
+
+export function createDemoSeedTasks(userId: string): Task[] {
+  const baseTimestamp = Date.parse('2026-12-15T12:00:00.000Z')
+
+  return DEMO_SEED_BLUEPRINTS.map((item, index) => {
+    const iso = new Date(baseTimestamp - index * 60_000).toISOString()
+    return {
+      ...item,
+      userId,
+      createdAt: iso,
+      updatedAt: iso,
+    }
+  })
+}

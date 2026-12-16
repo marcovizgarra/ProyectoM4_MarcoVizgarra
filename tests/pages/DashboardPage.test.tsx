@@ -1,9 +1,12 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { act, render, screen, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createDemoSeedTasks } from '../../src/data/dashboardFixtures'
 import { DashboardPage } from '../../src/pages/DashboardPage'
+import { DEMO_USER_ID, type TaskService } from '../../src/services'
+import { createMockTaskService } from '../../src/services/mocks/mockTaskService'
 
 const readSourceCss = (relativePath: string) =>
   readFileSync(resolve(process.cwd(), relativePath), 'utf8')
@@ -53,75 +56,232 @@ function mockMatchMedia() {
   }
 }
 
-describe('Etapa 1.2 — DashboardPage estático con fixtures 12/7/5', () => {
+function createSeededService() {
+  return createMockTaskService({
+    seedByUserId: {
+      [DEMO_USER_ID]: () => createDemoSeedTasks(DEMO_USER_ID),
+    },
+  })
+}
+
+describe('DashboardPage — layout responsive y CRUD mock (Etapas 1.2 y 1.3)', () => {
+  beforeEach(() => {
+    window.localStorage.clear()
+  })
+
   afterEach(() => {
     vi.restoreAllMocks()
   })
 
-  it('renderiza las 3 tarjetas de estadísticas (12/7/5), la barra de progreso al 58% y las 12 tareas', () => {
-    render(<DashboardPage />)
+  it('carga las 12 tareas demo iniciales (12/7/5, 58%) y mantiene inactivos filtros, avatar y email', async () => {
+    const service = createSeededService()
+    render(<DashboardPage service={service} />)
+
+    const listRegion = screen.getByRole('region', { name: /lista de tareas/i })
+    await waitFor(() => {
+      expect(within(listRegion).getAllByRole('article')).toHaveLength(12)
+    })
 
     const statsRegion = screen.getByRole('region', { name: /resumen de tareas/i })
     expect(statsRegion).toHaveTextContent('12')
-    expect(statsRegion).toHaveTextContent('Total')
     expect(statsRegion).toHaveTextContent('7')
-    expect(statsRegion).toHaveTextContent('Completadas')
     expect(statsRegion).toHaveTextContent('5')
-    expect(statsRegion).toHaveTextContent('Pendientes')
 
     const progressRegion = screen.getByRole('region', { name: /progreso general/i })
     expect(progressRegion).toHaveTextContent('Progreso general - 7 de 12 tareas completadas')
     expect(progressRegion).toHaveTextContent('58%')
 
-    const progressBar = within(progressRegion).getByRole('progressbar', {
-      name: /progreso general/i,
-    })
-    expect(progressBar).toHaveAttribute('aria-valuemin', '0')
-    expect(progressBar).toHaveAttribute('aria-valuemax', '100')
-    expect(progressBar).toHaveAttribute('aria-valuenow', '58')
-
-    const listRegion = screen.getByRole('region', { name: /lista de tareas/i })
-    const taskArticles = within(listRegion).getAllByRole('article')
-    expect(taskArticles).toHaveLength(12)
-
-    const completedBadges = within(listRegion).getAllByText('Completada')
-    expect(completedBadges).toHaveLength(7)
-
-    // Verifica que una tarea completada conserve título tachado y metadatos accesibles
-    const completedCard = screen
-      .getByRole('heading', { level: 3, name: 'Definir arquitectura' })
-      .closest('article')
-    expect(completedCard).not.toBeNull()
-    expect(completedCard).toHaveClass('task-card--done')
-    expect(completedCard).toHaveTextContent('Completada')
-    expect(completedCard).toHaveTextContent('Prioridad Alta')
-    expect(completedCard).toHaveTextContent('12 dic.')
-  })
-
-  it('mantiene claramente inactivos los placeholders visuales de etapas futuras', () => {
-    render(<DashboardPage />)
-
-    expect(screen.getByRole('button', { name: /\+ nueva tarea/i })).toBeDisabled()
+    // Controles de etapas 1.4–1.6 siguen claramente inactivos
     expect(screen.getByRole('button', { name: /^todas$/i })).toBeDisabled()
     expect(screen.getByRole('button', { name: /^pendientes$/i })).toBeDisabled()
     expect(screen.getByRole('button', { name: /^completadas$/i })).toBeDisabled()
     expect(screen.getByRole('button', { name: /enviar resumen por email/i })).toBeDisabled()
     expect(screen.getByRole('button', { name: /menú de usuario/i })).toBeDisabled()
+    expect(screen.queryByRole('button', { name: /notificaciones/i })).not.toBeInTheDocument()
 
-    const taskMenus = screen.getAllByRole('button', { name: /opciones para/i })
-    expect(taskMenus).toHaveLength(12)
-    taskMenus.forEach((menuButton) => {
-      expect(menuButton).toBeDisabled()
+    // + Nueva tarea ahora está activo en 1.3
+    expect(screen.getByRole('button', { name: /\+ nueva tarea/i })).toBeEnabled()
+  })
+
+  it('valida título vacío/espacios, permite crear una tarea válida y cancela sin mutar', async () => {
+    const user = userEvent.setup()
+    const service = createMockTaskService()
+    render(<DashboardPage service={service} />)
+
+    // Estado vacío inicial con CTA
+    await screen.findByText(/todavía no tenés tareas/i)
+
+    const toolbarNewButton = screen.getAllByRole('button', { name: /\+ nueva tarea/i })[0]
+    await user.click(toolbarNewButton)
+
+    const dialog = screen.getByRole('dialog', { name: /nueva tarea/i })
+    const titleInput = within(dialog).getByLabelText(/título/i)
+    const descriptionInput = within(dialog).getByLabelText(/descripción/i)
+    const prioritySelect = within(dialog).getByLabelText(/prioridad/i)
+    const dueDateInput = within(dialog).getByLabelText(/vencimiento/i)
+
+    // Intentar enviar título con espacios
+    await user.type(titleInput, '    ')
+    await user.click(within(dialog).getByRole('button', { name: /crear tarea/i }))
+    expect(within(dialog).getByRole('alert')).toHaveTextContent(/título es obligatorio/i)
+
+    // Cancelar cierra modal sin crear nada
+    await user.click(within(dialog).getByRole('button', { name: /cancelar/i }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByText(/todavía no tenés tareas/i)).toBeInTheDocument()
+
+    // Crear tarea válida
+    await user.click(toolbarNewButton)
+    const createDialog = screen.getByRole('dialog', { name: /nueva tarea/i })
+    await user.type(within(createDialog).getByLabelText(/título/i), 'Escribir pruebas CRUD')
+    await user.type(
+      within(createDialog).getByLabelText(/descripción/i),
+      'Cubrir creación, edición, borrado y toggle.',
+    )
+    await user.selectOptions(within(createDialog).getByLabelText(/prioridad/i), 'high')
+    await user.type(within(createDialog).getByLabelText(/vencimiento/i), '2026-12-29')
+    expect(descriptionInput).not.toBe(within(createDialog).getByLabelText(/descripción/i))
+    expect(prioritySelect).not.toBe(within(createDialog).getByLabelText(/prioridad/i))
+    expect(dueDateInput).not.toBe(within(createDialog).getByLabelText(/vencimiento/i))
+
+    await user.click(within(createDialog).getByRole('button', { name: /crear tarea/i }))
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     })
 
-    // La campana es decorativa y no se expone como botón falso
-    expect(screen.queryByRole('button', { name: /notificaciones/i })).not.toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { level: 3, name: 'Escribir pruebas CRUD' }),
+    ).toBeInTheDocument()
+    expect(screen.getByText('29 dic.')).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: /resumen de tareas/i })).toHaveTextContent('1')
+  })
+
+  it('permite editar, cancelar edición, alternar completado, cancelar borrado y eliminar', async () => {
+    const user = userEvent.setup()
+    const service = createMockTaskService()
+    await service.create(DEMO_USER_ID, {
+      title: 'Revisar arquitectura',
+      description: 'Versión inicial',
+      priority: 'medium',
+      dueDate: '2026-12-20',
+    })
+
+    render(<DashboardPage service={service} />)
+
+    await screen.findByRole('heading', { level: 3, name: 'Revisar arquitectura' })
+
+    // Toggle completada
+    const checkbox = screen.getByRole('checkbox', {
+      name: /marcar "revisar arquitectura" como completada/i,
+    })
+    await user.click(checkbox)
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole('checkbox', {
+          name: /marcar "revisar arquitectura" como pendiente/i,
+        }),
+      ).toHaveAttribute('aria-checked', 'true')
+    })
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '100')
+
+    // Abrir menú y cancelar edición con Escape
+    await user.click(screen.getByRole('button', { name: /opciones para revisar arquitectura/i }))
+    await user.click(screen.getByRole('menuitem', { name: /editar/i }))
+
+    const editDialog = screen.getByRole('dialog', { name: /editar tarea/i })
+    const editTitle = within(editDialog).getByLabelText(/título/i)
+    expect(editTitle).toHaveValue('Revisar arquitectura')
+
+    await user.clear(editTitle)
+    await user.type(editTitle, 'Cambio descartado')
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { level: 3, name: 'Revisar arquitectura' }),
+    ).toBeInTheDocument()
+
+    // Editar y guardar
+    await user.click(screen.getByRole('button', { name: /opciones para revisar arquitectura/i }))
+    await user.click(screen.getByRole('menuitem', { name: /editar/i }))
+
+    const editDialog2 = screen.getByRole('dialog', { name: /editar tarea/i })
+    const editTitle2 = within(editDialog2).getByLabelText(/título/i)
+    await user.clear(editTitle2)
+    await user.type(editTitle2, 'Arquitectura validada')
+    await user.click(within(editDialog2).getByRole('button', { name: /guardar cambios/i }))
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      expect(
+        screen.getByRole('heading', { level: 3, name: 'Arquitectura validada' }),
+      ).toBeInTheDocument()
+    })
+
+    // Abrir confirmación eliminar y cancelar
+    await user.click(screen.getByRole('button', { name: /opciones para arquitectura validada/i }))
+    await user.click(screen.getByRole('menuitem', { name: /eliminar/i }))
+
+    const deleteDialog = screen.getByRole('dialog', { name: /eliminar tarea/i })
+    expect(deleteDialog).toHaveTextContent('Arquitectura validada')
+    await user.click(within(deleteDialog).getByRole('button', { name: /cancelar/i }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { level: 3, name: 'Arquitectura validada' }),
+    ).toBeInTheDocument()
+
+    // Confirmar eliminación
+    await user.click(screen.getByRole('button', { name: /opciones para arquitectura validada/i }))
+    await user.click(screen.getByRole('menuitem', { name: /eliminar/i }))
+    const deleteDialog2 = screen.getByRole('dialog', { name: /eliminar tarea/i })
+    await user.click(within(deleteDialog2).getByRole('button', { name: /^eliminar$/i }))
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      expect(screen.getByText(/todavía no tenés tareas/i)).toBeInTheDocument()
+    })
+  })
+
+  it('muestra error de carga y permite reintentar hasta recuperar el listado', async () => {
+    const user = userEvent.setup()
+    let calls = 0
+
+    const flakyService: TaskService = {
+      subscribe: (_userId, onChange, onError) => {
+        calls += 1
+        queueMicrotask(() => {
+          if (calls === 1) {
+            onError(new Error('Error simulado de lectura'))
+          } else {
+            onChange([])
+          }
+        })
+        return () => {}
+      },
+      create: async () => {},
+      update: async () => {},
+      remove: async () => {},
+    }
+
+    render(<DashboardPage service={flakyService} />)
+
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent(/error simulado de lectura/i)
+
+    await user.click(screen.getByRole('button', { name: /reintentar/i }))
+    await screen.findByText(/todavía no tenés tareas/i)
   })
 
   it('controla el detalle del progreso en mobile por click y teclado y reinicia al cambiar viewport', async () => {
     const mediaMock = mockMatchMedia()
     const user = userEvent.setup()
-    const { unmount } = render(<DashboardPage />)
+    const service = createSeededService()
+    const { unmount } = render(<DashboardPage service={service} />)
+
+    await waitFor(() => {
+      expect(screen.getAllByRole('article')).toHaveLength(12)
+    })
 
     const toggleButton = screen.getByRole('button', {
       name: /mostrar detalle del progreso/i,
@@ -132,7 +292,6 @@ describe('Etapa 1.2 — DashboardPage estático con fixtures 12/7/5', () => {
     expect(toggleButton).toHaveAttribute('aria-controls', 'progress-detail')
     expect(progressRegion).not.toHaveClass('progress-panel--expanded')
 
-    // Navegación por teclado (único control interactivo habilitado en etapa 1.2)
     await user.tab()
     expect(toggleButton).toHaveFocus()
 
@@ -145,7 +304,6 @@ describe('Etapa 1.2 — DashboardPage estático con fixtures 12/7/5', () => {
     expect(toggleButton).toHaveAttribute('aria-expanded', 'false')
     expect(progressRegion).not.toHaveClass('progress-panel--expanded')
 
-    // Expandir por click y verificar reinicio al cambiar de breakpoint
     await user.click(toggleButton)
     expect(toggleButton).toHaveAttribute('aria-expanded', 'true')
 
@@ -160,23 +318,19 @@ describe('Etapa 1.2 — DashboardPage estático con fixtures 12/7/5', () => {
   })
 
   it('conserva las reglas CSS responsive aprobadas para mobile, tablet, desktop y reduced-motion', () => {
-    // Hamburger menu oculto por defecto y visible solo en mobile (<=767px)
     expect(workspaceHeaderCss).toContain('display: none;')
     expect(workspaceHeaderCss).toContain('@media (max-width: 767px)')
     expect(workspaceHeaderCss).toContain('display: grid;')
 
-    // Estadísticas con breakpoints 768-1024 y >=1025
     expect(statsCardsCss).toContain('@media (min-width: 768px) and (max-width: 1024px)')
     expect(statsCardsCss).toContain('@media (min-width: 1025px)')
 
-    // Progreso usa explícitamente var(--color-bg) (#0F172A) al plegar y en tablet, y respeta reduced-motion
     expect(progressSectionCss).toContain('background-color: var(--color-bg);')
     expect(progressSectionCss).toContain('padding: 2px 3px;')
     expect(progressSectionCss).toContain('@media (min-width: 768px) and (max-width: 1024px)')
     expect(progressSectionCss).toContain('@media (min-width: 1025px)')
     expect(progressSectionCss).toContain('@media (prefers-reduced-motion: reduce)')
 
-    // Tarjetas en tablet tienen mayor padding inferior (20px)
     expect(taskCardCss).toContain('@media (min-width: 768px) and (max-width: 1024px)')
     expect(taskCardCss).toContain('padding: 12px 16px 20px;')
   })

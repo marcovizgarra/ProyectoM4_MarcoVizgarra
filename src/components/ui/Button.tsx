@@ -1,7 +1,7 @@
 import type { ButtonHTMLAttributes } from 'react'
 import './Button.css'
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'icon'
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'icon' | 'danger'
 export type ButtonSize = 'sm' | 'md'
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {

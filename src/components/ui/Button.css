@@ -73,6 +73,19 @@
   background-color: var(--color-surface-hover);
 }
 
+.ui-button--danger {
+  background-color: var(--color-danger);
+  color: var(--color-text);
+}
+
+.ui-button--danger:hover:not(:disabled) {
+  background-color: #dc2626;
+}
+
+.ui-button--danger:active:not(:disabled) {
+  background-color: #b91c1c;
+}
+
 .ui-button--full {
   width: 100%;
 }

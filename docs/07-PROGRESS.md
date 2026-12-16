@@ -1,15 +1,35 @@
 # Estado de implementación
-Fecha: 2026-12-15. Etapa actual: 1.2 — implementada en `feat/stage-1-2-dashboard-layout`, pendiente de verificación visual manual y aprobación del usuario.
-Base técnica (1.0) integrada en `main` (`d68ab26`) y Etapa 1.1 commiteada en `feat/stage-1-1-design-system` (`2238af3`). En la rama `feat/stage-1-2-dashboard-layout` se implementó el dashboard estático con fixtures `12/7/5`, layout con scroll exclusivo en el listado, responsive mobile/tablet/desktop y placeholders visuales claramente inactivos. Sin CRUD, servicios mock ni integraciones reales todavía.
+Fecha: 2026-12-15. Etapa actual: 1.3 — implementada en `feat/stage-1-3-mock-tasks`, pendiente de verificación visual manual y aprobación del usuario.
+Base técnica (1.0) en `main` (`d68ab26`), Etapa 1.1 commiteada (`2238af3`) y Etapa 1.2 commiteada (`2d193d8`). En `feat/stage-1-3-mock-tasks` se implementaron tipos de dominio, validación, `MockTaskService` con persistencia versionada por `uid`, punto de composición, hook `useTasks`, CRUD completo con modales accesibles, toggle y estados de carga/error/vacío. Sin filtros funcionales (1.4), auth mock (1.5), email mock (1.6) ni servicios reales todavía.
 
 | Etapa | Estado |
 |---|---|
 | 1.0 | Integrada en `main` (`d68ab26`) |
-| 1.1 | Commiteada en `feat/stage-1-1-design-system` (`2238af3`); pendiente merge a `main` |
-| 1.2 | Implementada en `feat/stage-1-2-dashboard-layout`; build/lint/tests en verde; pendiente verificación visual en navegador y aprobación humana |
-| 1.3–1.7 | Pendientes |
+| 1.1 | Commiteada en `feat/stage-1-1-design-system` (`2238af3`) |
+| 1.2 | Commiteada en `feat/stage-1-2-dashboard-layout` (`2d193d8`) |
+| 1.3 | Implementada en `feat/stage-1-3-mock-tasks`; build/lint/tests en verde; pendiente verificación visual en navegador y aprobación humana |
+| 1.4–1.7 | Pendientes |
 | 2.1–2.4 | Pendientes |
 | 3.1–3.3 | Pendientes |
+
+## Registro Etapa 1.3
+- **Fecha, rama/commit, etapa:** 2026-12-15 · rama `feat/stage-1-3-mock-tasks` (creada desde `feat/stage-1-2-dashboard-layout` `2d193d8`, sin commit aún) · Etapa 1.3.
+- **Cambios y decisiones:**
+  - Tipos de dominio en `src/types/task.ts` (`Priority`, `DateOnly`, `IsoDateTime`, `Task`, `TaskFormValues`, `CreateTaskInput`, `UpdateTaskInput`, `Unsubscribe`, `ErrorHandler`).
+  - Utilidades `src/utils/date.ts` (validación calendario `YYYY-MM-DD` y formateo en español sin desfase horario) y `src/utils/taskValidation.ts` (título 1..120 tras trim, descripción 0..2000, prioridad enum, `dueDate` nullable y bloqueo de mutación de `id`/`userId`/`createdAt`).
+  - `TaskService` + `DEMO_USER_ID` en `src/services/taskService.ts`, `MockTaskService` en `src/services/mocks/mockTaskService.ts` (claves versionadas `todoapp:v1:tasks:<uid>`, seed inicial opcional solo si no existe clave previa, manejo de JSON corrupto y errores de almacenamiento, `unsubscribe` limpio) y composición en `src/services/index.ts`.
+  - Hook `src/hooks/useTasks.ts`: snapshot acotado por `ownerId` y revisión para evitar flash de datos de otra sesión incluso antes de correr el efecto, `unsubscribe` y descarte de callbacks obsoletos, mutaciones delegadas al servicio sin `setTasks` duplicado, y preservación de `{ cause: err }` al relanzar errores.
+  - UI CRUD accesible: `Modal` (`role="dialog"`, `aria-modal`, focus trap, restauración de foco y `Escape` seguro), `TaskForm` compartido crear/editar, `DeleteTaskModal`, variante `danger` en `Button`, toggle `role="checkbox"` y menú `•••` (Editar/Eliminar) en `TaskCard`, y estados loading/error con reintento/vacío con CTA en `TaskList`.
+- **Comandos, resultados y pruebas manuales:**
+  - `npm run build` (`tsc -b && vite build`) → exit code `0` (52 módulos transformados).
+  - `npm run lint` (`eslint .`) → exit code `0` (tras corregir 3 avisos de `preserve-caught-error` en `useTasks.ts`).
+  - `npm run test` (`vitest run`) → exit code `0` (6 archivos de prueba, 23/23 tests aprobados).
+  - Verificación visual en navegador: pendiente de comprobación manual por el usuario con `npm run dev` (crear, editar, cancelar, eliminar, toggle, recarga persistente, modal en mobile/desktop y foco por teclado).
+- **Limitaciones y pendientes:**
+  - Verificación visual manual en navegador pendiente (Chrome DevTools no conectado en este entorno).
+  - Aprobación humana de la etapa 1.3 y autorización explícita de commit (`feat: implement mock task management`).
+  - Próxima etapa tras aprobación: 1.4 (Estadísticas derivadas, filtros, orden por prioridad y vencimientos).
+- **Aprobación del usuario:** Pendiente.
 
 ## Registro Etapa 1.2
 - **Fecha, rama/commit, etapa:** 2026-12-15 · rama `feat/stage-1-2-dashboard-layout` (creada desde `feat/stage-1-1-design-system` `2238af3`, sin commit aún) · Etapa 1.2.

@@ -13,10 +13,6 @@
   min-width: 0;
 }
 
-.tasks-toolbar__new-btn.ui-button:disabled {
-  opacity: 0.72;
-}
-
 .tasks-toolbar__filters {
   display: flex;
   align-items: center;

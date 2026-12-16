@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
+import { DeleteTaskModal } from '../components/dashboard/DeleteTaskModal'
 import { ProgressSection } from '../components/dashboard/ProgressSection'
 import { StatsCards } from '../components/dashboard/StatsCards'
+import { TaskForm } from '../components/dashboard/TaskForm'
 import { TaskList } from '../components/dashboard/TaskList'
 import { TasksToolbar } from '../components/dashboard/TasksToolbar'
 import { WorkspaceHeader } from '../components/dashboard/WorkspaceHeader'
@@ -8,13 +10,47 @@ import { AppHeader } from '../components/layout/AppHeader'
 import { AppShell } from '../components/layout/AppShell'
 import { Button } from '../components/ui/Button'
 import { BellIcon, MailIcon, UserIcon } from '../components/ui/Icons'
-import { DASHBOARD_TASK_FIXTURES } from '../data/dashboardFixtures'
+import { Modal } from '../components/ui/Modal'
+import { useTasks } from '../hooks/useTasks'
+import { DEMO_USER_ID, taskService as defaultTaskService, type TaskService } from '../services'
+import type { Task, TaskFormValues } from '../types/task'
 import './DashboardPage.css'
 
 const PROGRESS_DETAIL_ID = 'progress-detail'
 
-export function DashboardPage() {
+type FormModalState =
+  | { readonly mode: 'create' }
+  | { readonly mode: 'edit'; readonly task: Task }
+  | null
+
+export interface DashboardPageProps {
+  userId?: string
+  service?: TaskService
+}
+
+export function DashboardPage({
+  userId = DEMO_USER_ID,
+  service = defaultTaskService,
+}: DashboardPageProps) {
   const [isProgressExpanded, setIsProgressExpanded] = useState(false)
+  const [formModal, setFormModal] = useState<FormModalState>(null)
+  const [deleteTarget, setDeleteTarget] = useState<Task | null>(null)
+  const [modalError, setModalError] = useState<string | null>(null)
+
+  const {
+    tasks,
+    loading,
+    error,
+    actionError,
+    isSubmitting,
+    pendingTaskIds,
+    retry,
+    clearActionError,
+    createTask,
+    updateTask,
+    toggleTask,
+    deleteTask,
+  } = useTasks(userId, service)
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
@@ -32,65 +68,198 @@ export function DashboardPage() {
     }
   }, [])
 
-  const tasks = DASHBOARD_TASK_FIXTURES
   const total = tasks.length
   const completed = tasks.filter((task) => task.completed).length
   const pending = total - completed
 
+  const handleOpenCreate = () => {
+    setModalError(null)
+    clearActionError()
+    setFormModal({ mode: 'create' })
+  }
+
+  const handleOpenEdit = (task: Task) => {
+    setModalError(null)
+    clearActionError()
+    setFormModal({ mode: 'edit', task })
+  }
+
+  const handleCloseFormModal = () => {
+    if (isSubmitting) {
+      return
+    }
+    setModalError(null)
+    setFormModal(null)
+  }
+
+  const handleSubmitForm = async (values: TaskFormValues) => {
+    if (!formModal) {
+      return
+    }
+
+    setModalError(null)
+    try {
+      if (formModal.mode === 'create') {
+        await createTask(values)
+      } else {
+        await updateTask(formModal.task.id, values)
+      }
+      setFormModal(null)
+    } catch (err) {
+      setModalError(
+        err instanceof Error ? err.message : 'No pudimos guardar la tarea.',
+      )
+    }
+  }
+
+  const handleOpenDelete = (task: Task) => {
+    setModalError(null)
+    clearActionError()
+    setDeleteTarget(task)
+  }
+
+  const handleCloseDelete = () => {
+    if (isSubmitting) {
+      return
+    }
+    setModalError(null)
+    setDeleteTarget(null)
+  }
+
+  const handleConfirmDelete = async (task: Task) => {
+    setModalError(null)
+    try {
+      await deleteTask(task.id)
+      setDeleteTarget(null)
+    } catch (err) {
+      setModalError(
+        err instanceof Error ? err.message : 'No pudimos eliminar la tarea.',
+      )
+    }
+  }
+
+  const handleToggleComplete = (task: Task) => {
+    void toggleTask(task.id, !task.completed)
+  }
+
+  const showInlineActionError =
+    actionError !== null && formModal === null && deleteTarget === null
+
   return (
-    <AppShell
-      header={
-        <AppHeader
-          actions={
-            <>
-              <span className="dashboard-header__bell" aria-hidden="true">
-                <BellIcon size={20} />
-              </span>
-              <button
-                type="button"
-                className="dashboard-header__avatar"
-                disabled
-                aria-label="Menú de usuario (disponible en etapa 1.5)"
-                title="Menú de usuario disponible en etapa 1.5"
-              >
-                <UserIcon size={20} />
-              </button>
-            </>
-          }
+    <>
+      <AppShell
+        header={
+          <AppHeader
+            actions={
+              <>
+                <span className="dashboard-header__bell" aria-hidden="true">
+                  <BellIcon size={20} />
+                </span>
+                <button
+                  type="button"
+                  className="dashboard-header__avatar"
+                  disabled
+                  aria-label="Menú de usuario (disponible en etapa 1.5)"
+                  title="Menú de usuario disponible en etapa 1.5"
+                >
+                  <UserIcon size={20} />
+                </button>
+              </>
+            }
+          />
+        }
+        top={
+          <>
+            <WorkspaceHeader
+              isProgressExpanded={isProgressExpanded}
+              onToggleProgress={() => setIsProgressExpanded((prev) => !prev)}
+              progressDetailId={PROGRESS_DETAIL_ID}
+            />
+            <StatsCards total={total} completed={completed} pending={pending} />
+            <ProgressSection
+              completed={completed}
+              total={total}
+              isExpanded={isProgressExpanded}
+              detailId={PROGRESS_DETAIL_ID}
+            />
+            <TasksToolbar
+              onNewTask={handleOpenCreate}
+              disableNewTask={loading}
+            />
+            {showInlineActionError ? (
+              <div className="dashboard-action-error" role="alert">
+                <span>{actionError}</span>
+                <Button variant="ghost" size="sm" onClick={clearActionError}>
+                  Cerrar
+                </Button>
+              </div>
+            ) : null}
+          </>
+        }
+        contentLabel="Lista de tareas"
+        footer={
+          <Button
+            variant="secondary"
+            fullWidth
+            disabled
+            className="dashboard-footer__email"
+            title="Envío de resumen por email disponible en etapa 1.6"
+          >
+            <MailIcon size={18} />
+            <span>Enviar resumen por email</span>
+          </Button>
+        }
+      >
+        <TaskList
+          tasks={tasks}
+          loading={loading}
+          error={error}
+          pendingTaskIds={pendingTaskIds}
+          onRetry={retry}
+          onNewTask={handleOpenCreate}
+          onToggleComplete={handleToggleComplete}
+          onEditTask={handleOpenEdit}
+          onDeleteTask={handleOpenDelete}
         />
-      }
-      top={
-        <>
-          <WorkspaceHeader
-            isProgressExpanded={isProgressExpanded}
-            onToggleProgress={() => setIsProgressExpanded((prev) => !prev)}
-            progressDetailId={PROGRESS_DETAIL_ID}
+      </AppShell>
+
+      <Modal
+        isOpen={formModal !== null}
+        title={formModal?.mode === 'edit' ? 'Editar tarea' : 'Nueva tarea'}
+        onClose={handleCloseFormModal}
+        canClose={!isSubmitting}
+      >
+        {formModal ? (
+          <TaskForm
+            key={formModal.mode === 'edit' ? formModal.task.id : 'create'}
+            initialValues={
+              formModal.mode === 'edit'
+                ? {
+                    title: formModal.task.title,
+                    description: formModal.task.description,
+                    priority: formModal.task.priority,
+                    dueDate: formModal.task.dueDate,
+                  }
+                : undefined
+            }
+            submitLabel={
+              formModal.mode === 'edit' ? 'Guardar cambios' : 'Crear tarea'
+            }
+            isSubmitting={isSubmitting}
+            submitError={modalError}
+            onSubmit={handleSubmitForm}
+            onCancel={handleCloseFormModal}
           />
-          <StatsCards total={total} completed={completed} pending={pending} />
-          <ProgressSection
-            completed={completed}
-            total={total}
-            isExpanded={isProgressExpanded}
-            detailId={PROGRESS_DETAIL_ID}
-          />
-          <TasksToolbar />
-        </>
-      }
-      contentLabel="Lista de tareas"
-      footer={
-        <Button
-          variant="secondary"
-          fullWidth
-          disabled
-          className="dashboard-footer__email"
-          title="Envío de resumen por email disponible en etapa 1.6"
-        >
-          <MailIcon size={18} />
-          <span>Enviar resumen por email</span>
-        </Button>
-      }
-    >
-      <TaskList tasks={tasks} />
-    </AppShell>
+        ) : null}
+      </Modal>
+
+      <DeleteTaskModal
+        task={deleteTarget}
+        isDeleting={isSubmitting}
+        error={modalError}
+        onConfirm={handleConfirmDelete}
+        onCancel={handleCloseDelete}
+      />
+    </>
   )
 }

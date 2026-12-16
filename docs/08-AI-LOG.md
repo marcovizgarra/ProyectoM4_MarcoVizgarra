@@ -29,6 +29,15 @@ Este archivo registra hechos y reflexiones, no inventar revisiones, resultados n
 - **Pruebas reales y errores/correcciones:** En la primera corrida de tests falló el test del botón Hamburger móvil porque `css: true` en Vitest hace que JSDOM evalúe `@media` contra su ancho fijo interno (`1024px`). Se ajustó `WorkspaceHeader.css` (`display: none` por defecto, `display: grid` en `@media (max-width: 767px)` como la referencia), se removió `css: true` en `vitest.config.ts` y se creó `tsconfig.test.json` para leer los archivos CSS reales con `node:fs` en pruebas sin agregar tipos de Node a `src/`. Luego `npm run build`, `npm run lint` y `npm run test` (4 archivos, 15/15 tests) pasaron con exit code `0`.
 - **Aprendizaje y pendientes:** JSDOM no simula viewports responsivos en CSS; conviene verificar visualmente en navegador real (`npm run dev`) antes de aprobar y commitear la Etapa 1.2.
 
+## 2026-12-15 — Antigravity / Etapa 1.3
+- **Fecha / herramienta / etapa:** 2026-12-15 / Antigravity / Etapa 1.3 (Tipos, `MockTaskService`, `useTasks`, CRUD y modales con demo uid).
+- **Solicitud y contexto:** Tras commitear la Etapa 1.2 (`2d193d8`), el usuario solicitó pasar a la Etapa 1.3 y estableció como regla trabajar creando una nueva rama por etapa salvo indicación contraria (`feat/stage-1-3-mock-tasks`).
+- **Propuesta de IA:** Implementar tipos de dominio, validación de tareas y fechas calendario, `MockTaskService` versionado por `uid` en `localStorage`, punto de composición en `src/services/index.ts`, hook `useTasks` con gating de sesión/cleanup, modales accesibles (`Modal`, `TaskForm`, `DeleteTaskModal`), menú Editar/Eliminar, toggle completado y estados loading/error/vacío.
+- **Decisión humana y justificación:** El usuario aprobó el plan completo de la Etapa 1.3 y el flujo de una rama dedicada por etapa.
+- **Código revisado y explicación propia:** Pendiente de revisión y notas propias del usuario.
+- **Pruebas reales y errores/correcciones:** En la primera corrida `eslint .` reportó 3 errores de la regla `preserve-caught-error` en `src/hooks/useTasks.ts`; se agregó `{ cause: err }` al relanzar errores. Tras la corrección, `npm run build`, `npm run lint` y `npm run test` (6 archivos, 23/23 tests) finalizaron con exit code `0`.
+- **Aprendizaje y pendientes:** Queda pendiente la verificación visual manual del flujo CRUD y persistencia tras recarga en navegador (`npm run dev`), la revisión humana y la autorización del commit.
+
 ## Plantilla por intervención
 Fecha / herramienta / etapa:
 Solicitud y contexto:
