@@ -9,7 +9,7 @@ Etapas 1.0–2.3 completadas y commiteadas (`2.1`, `2.2` y `2.3` pusheadas a `or
 | 2.1 | Commiteada y pusheada (`f48bef1`); Auth real verificado por el usuario |
 | 2.2 | Commiteada y pusheada (`23a08f3`); Firestore y `onSnapshot` reales verificados por el usuario |
 | 2.3 | Commiteada y pusheada (`34bb26e`); 6/6 tests de reglas reales en Firestore Emulator |
-| 2.4 | Implementada en `feat/stage-2-4-aws-ses-email`; build/lint/audit/tests (66/66) en verde; pendiente envío real controlado y aprobación humana |
+| 2.4 | Implementada y corregido incidente `ERR_REQUIRE_ESM` en `feat/stage-2-4-aws-ses-email`; build/lint/audit/tests (68/68) en verde; pendiente redeploy y prueba real en Vercel |
 | 3.1–3.3 | Pendientes (Bloque C) |
 
 ## Registro Etapa 2.4
@@ -25,11 +25,19 @@ Etapas 1.0–2.3 completadas y commiteadas (`2.1`, `2.2` y `2.3` pusheadas a `or
   - `npm run lint` (`eslint .`) → exit code `0` (0 errores/advertencias).
   - `npm audit` → exit code `0` (0 vulnerabilidades).
   - `npm run test` (`vitest run`) → exit code `0` (17 archivos, **66/66 tests aprobados**, incluyendo `tests/api/sendSummaryHandler.test.ts` y `tests/services/apiEmailService.test.ts`).
-  - Envío real controlado con AWS SES: **pendiente** por parte del usuario tras configurar las 7 variables privadas de servidor (`FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY`, `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `SES_FROM_EMAIL`) en `.env` local (con `npx vercel dev`) o en Vercel (Etapa 3.2).
+  - Envío real controlado con AWS SES: **incidente detectado en pruebas reales en Vercel** (`ERR_REQUIRE_ESM` en `jwks-rsa/src/utils.js` al requerir `jose@6.3.1` ESM-only desde `firebase-admin@14.7.0`, no resuelto por Node 24/26 ni `NODE_OPTIONS=--experimental-require-module`).
+- **Resolución del incidente `ERR_REQUIRE_ESM` (2026-12-16, misma rama `feat/stage-2-4-aws-ses-email`):**
+  - **Causa raíz:** `firebase-admin@14.7.0` → `jwks-rsa@4.1.0` (CJS con `require('jose')`) → `jose@6.3.1` (ESM-only sin export `"require"`). Los 66 tests previos no lo detectaron porque testeaban `sendSummaryHandler` con dependencias inyectadas sin cargar `api/send-summary.ts` real.
+  - **Solución aplicada:** agregado `"overrides": { "jwks-rsa": { "jose": "^5.10.0" } }` en `package.json` y regenerado `package-lock.json` (`npm install`). `jose@5.10.0` ofrece export dual CJS+ESM (`dist/node/cjs/index.js`), manteniendo `firebase-admin@14.7.0` y **0 vulnerabilidades**, sin modificar arquitectura, validación de tokens ni credenciales/IAM.
+  - **Verificación real sin mocks:**
+    - `npm ls firebase-admin jwks-rsa jose` → `firebase-admin@14.7.0` → `jwks-rsa@4.1.0` → `jose@5.10.0`.
+    - `node --no-experimental-require-module` cargando `firebase-admin/app`, `firebase-admin/auth`, `firebase-admin/firestore`, `jwks-rsa` y `jwks-rsa/src/utils.js` → exit code `0`, resolviendo `jose` a `.../dist/node/cjs/index.js`.
+    - Nuevo smoke test real en entorno Node (`tests/api/sendSummaryEntrypoint.test.ts`) cargando `api/send-summary.ts` sin mocks.
+    - `npm audit` → exit code `0` (0 vulnerabilidades); `npm run build` → `0`; `npm run lint` → `0`; `npm run test` → `0` (18 archivos, **68/68 tests aprobados**).
+  - **`NODE_OPTIONS`:** ya **no es necesario**; mantener Node.js en `24.x` y eliminar `NODE_OPTIONS=--experimental-require-module` de Vercel tras confirmar el redeploy.
 - **Limitaciones y pendientes:**
-  - `vite` (`npm run dev`) no ejecuta `api/` por sí solo: para probar `/api/send-summary` localmente con AWS SES real se requiere `npx vercel dev` (o probar tras el deploy en Vercel en la Etapa 3.2).
-  - Aprobación humana de la etapa 2.4 y autorización explícita de commit (`feat: send task summaries with aws ses`).
-  - Próxima etapa tras aprobación: **Bloque C — 3.1 (Testing integral y seguridad)**.
+  - Realizar commit/push del fix en `feat/stage-2-4-aws-ses-email`, redeploy en Vercel (con Node `24.x` y quitando `NODE_OPTIONS`) y confirmar prueba real de envío de correo AWS SES.
+  - Aprobación humana del cierre de la etapa 2.4 antes de pasar al **Bloque C — 3.1 (Testing integral y seguridad)**.
 - **Aprobación del usuario:** Pendiente.
 
 ## Registro Etapa 2.3

@@ -110,6 +110,15 @@ Este archivo registra hechos y reflexiones, no inventar revisiones, resultados n
 - **Pruebas reales y errores/correcciones:** Al instalar `@vercel/node`, `npm audit` reportó 7 vulnerabilidades (2 moderate, 5 high) en 104 paquetes transitivos; se desinstaló `@vercel/node` y se tipó el entrypoint con las interfaces estructurales `ApiRequestLike`/`ApiResponseLike`, manteniendo 0 vulnerabilidades. `npm run build`, `npm run lint`, `npm audit` (0 vulnerabilidades) y `npm run test` (17 archivos, 66/66 tests) finalizaron con exit code `0`.
 - **Aprendizaje y pendientes:** Queda pendiente configurar las credenciales privadas de Firebase Admin y AWS SES (solo servidor, en `.env` local con `vercel dev` o en Vercel) para ejecutar el envío real controlado, la revisión humana y la autorización del commit de cierre del Bloque B.
 
+## 2026-12-16 — Antigravity / Etapa 2.4 (Incidente `ERR_REQUIRE_ESM` en Vercel)
+- **Fecha / herramienta / etapa:** 2026-12-16 / Antigravity / Etapa 2.4 (Corrección de incidente en entorno real Vercel).
+- **Solicitud y contexto:** En las pruebas reales en Vercel (Auth, Firestore y frontend funcionando), `POST /api/send-summary` falló con `ERR_REQUIRE_ESM` desde `jwks-rsa/src/utils.js` al cargar `jose@6.3.1` desde `firebase-admin@14.7.0`. El usuario ya había descartado Node 24/26, `NODE_OPTIONS=--experimental-require-module` y redeploy.
+- **Propuesta de IA:** Investigar la cadena real `firebase-admin@14.7.0 → jwks-rsa@4.1.0 (CJS require) → jose@6.3.1 (ESM-only)`, evaluar override transitivo (`jwks-rsa > jose: ^5.10.0` dual CJS/ESM) frente a downgrade a `firebase-admin@^13.10.0`, aplicar el override en `package.json` + `package-lock.json`, validar la carga real sin mocks bajo `--no-experimental-require-module` y agregar un smoke test real del entrypoint `api/send-summary.ts`.
+- **Decisión humana y justificación:** El usuario aprobó aplicar el override específico `jwks-rsa > jose: ^5.10.0` en la misma rama `feat/stage-2-4-aws-ses-email` para redeploy directo en Vercel manteniendo `firebase-admin@14.7.0` y sin debilitar validaciones ni seguridad.
+- **Código revisado y explicación propia:** Pendiente de notas propias del usuario.
+- **Pruebas reales y errores/correcciones:** Confirmado `npm ls` (`jose@5.10.0`), carga real bajo `node --no-experimental-require-module` resolviendo `jose` a `dist/node/cjs/index.js`, `npm audit` (0 vulnerabilidades), `npm run build`, `npm run lint` y `npm run test` (18 archivos, 68/68 tests incluyendo `tests/api/sendSummaryEntrypoint.test.ts`). Confirmado que `NODE_OPTIONS` deja de ser necesario en Vercel (mantener Node 24.x limpio).
+- **Aprendizaje y pendientes:** Lección clave sobre dependencias transitivas y compatibilidad CJS/ESM: los tests unitarios con mocks no sustituyen pruebas de carga real del entrypoint ni pruebas en Preview/producción. Pendiente autorización de commit/push y validación real en Vercel.
+
 ## Plantilla por intervención
 Fecha / herramienta / etapa:
 Solicitud y contexto:
