@@ -74,6 +74,15 @@ Este archivo registra hechos y reflexiones, no inventar revisiones, resultados n
 - **Pruebas reales y errores/correcciones:** En la primera ejecución, `DemoFlow.test.tsx` superó los `5000ms` por defecto al simular ~250 pulsaciones de teclado con `userEvent.setup()`; se configuró `userEvent.setup({ delay: null })` y timeout de `15000ms`, pasando luego en `1.8s`. `npm run build`, `npm run lint`, `npm audit` (0 vulnerabilidades) y `npm run test` (13 archivos, 48/48 tests) finalizaron con exit code `0`.
 - **Aprendizaje y pendientes:** Bloque A completo en frontend mock y verificado con 48 tests; queda pendiente la revisión visual manual del usuario, el cierre/commit de la Etapa 1.7 y la decisión sobre el inicio del Bloque B (Etapa 2.1 Firebase Auth real).
 
+## 2026-12-16 — Antigravity / Etapa 2.1
+- **Fecha / herramienta / etapa:** 2026-12-16 / Antigravity / Etapa 2.1 (Integración de Firebase Auth real).
+- **Solicitud y contexto:** Tras commitear y pushear la Etapa 1.7 (`0fc4c41`), el usuario consultó por el manejo seguro de las variables `VITE_FIREBASE_*` (confirmándose que no deben compartirse por chat y se cargan localmente en `.env` ignorado por Git) y aprobó iniciar la Etapa 2.1 en `feat/stage-2-1-firebase-auth`.
+- **Propuesta de IA:** Instalar `firebase`, crear `firebaseConfig.ts` y `firebaseAuthService.ts` implementando `AuthService` con `onAuthStateChanged` + cleanup, proyección estricta a `{ uid, email }` sin tokens y traducción de códigos `auth/*`, conectar la selección automática en `src/services/index.ts` y ocultar los avisos de modo demo cuando corre Firebase real.
+- **Decisión humana y justificación:** El usuario aprobó implementar primero la integración con pruebas unitarias mockeadas y cargar luego `.env` local para su prueba manual real en navegador.
+- **Código revisado y explicación propia:** Pendiente de revisión y notas propias del usuario.
+- **Pruebas reales y errores/correcciones:** En el primer build `tsc -b` señaló `ImportMetaEnv` sin las claves `VITE_FIREBASE_*` y JSX en archivo `.ts`; se agregó `src/vite-env.d.ts` y se renombró el test a `firebaseAuthService.test.tsx`. Tras eso, `npm run build`, `npm run lint`, `npm audit` (0 vulnerabilidades) y `npm run test` (14 archivos, 53/53 tests) finalizaron con exit code `0`.
+- **Aprendizaje y pendientes:** Pendiente prueba manual del usuario contra Firebase Auth real (tras crear `.env` local con las 6 variables `VITE_FIREBASE_*`), revisión humana y autorización de commit antes de pasar a Firestore (Etapa 2.2).
+
 ## Plantilla por intervención
 Fecha / herramienta / etapa:
 Solicitud y contexto:

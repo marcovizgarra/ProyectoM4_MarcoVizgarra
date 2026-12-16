@@ -63,6 +63,7 @@ export function DashboardPage({
     userEmail !== undefined ? userEmail : (auth?.user?.email ?? DEMO_USER_EMAIL)
   const resolvedLogout = onLogout ?? auth?.logout ?? (async () => {})
   const isLoggingOut = auth?.isSubmitting ?? false
+  const isDemoAuth = auth?.isDemoMode ?? true
 
   const [isProgressExpanded, setIsProgressExpanded] = useState(false)
   const [activeFilter, setActiveFilter] = useState<TaskFilter>('all')
@@ -198,6 +199,7 @@ export function DashboardPage({
                 </span>
                 <UserMenu
                   email={resolvedEmail}
+                  isDemoMode={isDemoAuth}
                   isBusy={isLoggingOut}
                   onLogout={resolvedLogout}
                 />

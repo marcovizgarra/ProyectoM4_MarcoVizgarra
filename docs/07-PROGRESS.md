@@ -1,19 +1,36 @@
 # Estado de implementación
-Fecha: 2026-12-16. Etapa actual: 1.7 (Auditoría frontend — cierre del Bloque A) — implementada en `refactor/stage-1-7-frontend-audit`, pendiente de verificación visual manual y aprobación del usuario antes del Bloque B.
-Base técnica (1.0) en `main` (`d68ab26`), Etapas 1.1–1.6 commiteadas en sus ramas respectivas (`1.5` y `1.6` pusheadas a `origin`). En `refactor/stage-1-7-frontend-audit` se completó la auditoría integral de calidad, accesibilidad, desacoplamiento y pruebas de regresión del flujo demo completo. Sin servicios reales todavía (Bloque B comienza en 2.1 tras aprobación).
+Fecha: 2026-12-16. Etapa actual: 2.1 (Bloque B — Firebase Auth real) — implementada en `feat/stage-2-1-firebase-auth`, pendiente de verificación manual con cuenta de prueba en Firebase y aprobación del usuario.
+Bloque A (1.1–1.7) completado y commiteado hasta `0fc4c41` (`refactor/stage-1-7-frontend-audit`, pusheado a `origin`). En `feat/stage-2-1-firebase-auth` se integró Firebase Authentication real desacoplado por `AuthService`, manteniendo `MockTaskService` (hasta 2.2) y `MockEmailService` (hasta 2.4).
 
 | Etapa | Estado |
 |---|---|
 | 1.0 | Integrada en `main` (`d68ab26`) |
-| 1.1 | Commiteada en `feat/stage-1-1-design-system` (`2238af3`) |
-| 1.2 | Commiteada en `feat/stage-1-2-dashboard-layout` (`2d193d8`) |
-| 1.3 | Commiteada en `feat/stage-1-3-mock-tasks` (`c34dd17`) |
-| 1.4 | Commiteada en `feat/stage-1-4-stats-filters` (`f06cadb`) |
-| 1.5 | Commiteada y pusheada en `feat/stage-1-5-mock-auth` (`5769710`) |
-| 1.6 | Commiteada y pusheada en `feat/stage-1-6-mock-email` (`266706d`) |
-| 1.7 | Implementada en `refactor/stage-1-7-frontend-audit`; build/lint/audit/tests (48/48) en verde; pendiente revisión visual y aprobación humana |
-| 2.1–2.4 | Pendientes (Bloque B) |
+| 1.1–1.7 | Completadas en ramas del Bloque A (`0fc4c41` pusheada en `origin`) |
+| 2.1 | Implementada en `feat/stage-2-1-firebase-auth`; build/lint/audit/tests (53/53) en verde; pendiente prueba real con `.env` y aprobación humana |
+| 2.2–2.4 | Pendientes (Bloque B) |
 | 3.1–3.3 | Pendientes (Bloque C) |
+
+## Registro Etapa 2.1
+- **Fecha, rama/commit, etapa:** 2026-12-16 · rama `feat/stage-2-1-firebase-auth` (creada desde `refactor/stage-1-7-frontend-audit` `0fc4c41`, sin commit aún) · Etapa 2.1.
+- **Cambios y decisiones:**
+  - Dependencia agregada según arquitectura: `firebase` (0 vulnerabilidades en `npm audit`).
+  - `src/vite-env.d.ts`: tipado estricto de las 6 variables públicas `VITE_FIREBASE_*` en `ImportMetaEnv` (sin secretos de servidor).
+  - `src/services/firebase/firebaseConfig.ts`: lectura, validación e inicialización singleton (`getFirebaseApp`) de Firebase App con variables públicas `VITE_FIREBASE_*`.
+  - `src/services/firebase/firebaseAuthService.ts`: adaptador real de `AuthService` (`createUserWithEmailAndPassword`, `signInWithEmailAndPassword`, `signOut`, `onAuthStateChanged` con cleanup), proyección estricta a `{ uid, email }` sin exponer tokens ni propiedades internas, y traducción de códigos `auth/*` a mensajes claros en español.
+  - `src/services/index.ts`: selecciona `FirebaseAuthService` automáticamente cuando las 6 variables `VITE_FIREBASE_*` están configuradas (`authMode: 'firebase'`) y conserva `MockAuthService` como fallback en entornos sin `.env` (`authMode: 'mock'`).
+  - `AuthContext`, `LoginPage`, `RegisterPage`, `UserMenu` y `DashboardPage`: muestran el aviso/etiqueta «Modo demo» únicamente cuando `isDemoMode === true`, sin importar Firebase desde UI.
+- **Comandos, resultados y pruebas manuales:**
+  - `npm install firebase` → exit code `0` (120 paquetes agregados, 0 vulnerabilidades).
+  - `npm run build` (`tsc -b && vite build`) → exit code `0` (92 módulos transformados).
+  - `npm run lint` (`eslint .`) → exit code `0` (0 errores/advertencias).
+  - `npm audit` → exit code `0` (0 vulnerabilidades).
+  - `npm run test` (`vitest run`) → exit code `0` (14 archivos de prueba, 53/53 tests aprobados, incluyendo `tests/services/firebaseAuthService.test.tsx`).
+  - Prueba manual con Firebase Auth real: **pendiente** por parte del usuario tras crear `.env` local con las 6 variables `VITE_FIREBASE_*` y habilitar Email/Password en Firebase Console.
+- **Limitaciones y pendientes:**
+  - Crear `.env` local (ignorado por Git) y probar con `npm run dev`: registro de cuenta de prueba, login válido e inválido, recarga manteniendo sesión, acceso directo a `/` sin sesión y logout.
+  - Confirmar aprobación de la Etapa 2.1 y autorizar commit (`feat: integrate firebase authentication`).
+  - Próxima etapa tras aprobación: **2.2 (Firestore real, `onSnapshot` y reglas de propietario iniciales)**.
+- **Aprobación del usuario:** Pendiente.
 
 ## Registro Etapa 1.7
 - **Fecha, rama/commit, etapa:** 2026-12-16 · rama `refactor/stage-1-7-frontend-audit` (creada desde `feat/stage-1-6-mock-email` `266706d`, sin commit aún) · Etapa 1.7 (Auditoría frontend).

@@ -13,7 +13,7 @@ import './AuthPages.css'
 
 export function RegisterPage() {
   const navigate = useNavigate()
-  const { register, isSubmitting, error: authError, clearError } = useAuth()
+  const { register, isSubmitting, isDemoMode, error: authError, clearError } = useAuth()
 
   const idPrefix = useId()
   const [email, setEmail] = useState('')
@@ -79,14 +79,18 @@ export function RegisterPage() {
         <div className="auth-card__header">
           <h1 id="register-heading">Crear cuenta</h1>
           <p className="auth-card__subtitle">
-            Creá tu espacio personal para gestionar tareas en modo demo.
+            {isDemoMode
+              ? 'Creá tu espacio personal para gestionar tareas en modo demo.'
+              : 'Creá tu cuenta personal para gestionar tus tareas.'}
           </p>
         </div>
 
-        <p className="auth-card__demo-notice">
-          <strong>Modo demo:</strong> las cuentas se guardan localmente solo con email e
-          identificador ficticio; no se almacenan contraseñas.
-        </p>
+        {isDemoMode ? (
+          <p className="auth-card__demo-notice">
+            <strong>Modo demo:</strong> las cuentas se guardan localmente solo con email e
+            identificador ficticio; no se almacenan contraseñas.
+          </p>
+        ) : null}
 
         <form className="auth-form" onSubmit={handleSubmit} noValidate>
           <div className="auth-form__field">

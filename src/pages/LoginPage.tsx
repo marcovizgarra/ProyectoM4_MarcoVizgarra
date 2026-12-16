@@ -14,7 +14,7 @@ import './AuthPages.css'
 
 export function LoginPage() {
   const navigate = useNavigate()
-  const { login, isSubmitting, error: authError, clearError } = useAuth()
+  const { login, isSubmitting, isDemoMode, error: authError, clearError } = useAuth()
 
   const idPrefix = useId()
   const [email, setEmail] = useState('')
@@ -75,10 +75,12 @@ export function LoginPage() {
           </p>
         </div>
 
-        <p className="auth-card__demo-notice">
-          <strong>Modo demo:</strong> autenticación local simulada sin guardar contraseñas.
-          Podés ingresar con <strong>{DEMO_USER_EMAIL}</strong> o crear una cuenta nueva.
-        </p>
+        {isDemoMode ? (
+          <p className="auth-card__demo-notice">
+            <strong>Modo demo:</strong> autenticación local simulada sin guardar contraseñas.
+            Podés ingresar con <strong>{DEMO_USER_EMAIL}</strong> o crear una cuenta nueva.
+          </p>
+        ) : null}
 
         <form className="auth-form" onSubmit={handleSubmit} noValidate>
           <div className="auth-form__field">
@@ -90,7 +92,7 @@ export function LoginPage() {
               type="email"
               autoComplete="email"
               className="auth-form__input"
-              placeholder={DEMO_USER_EMAIL}
+              placeholder={isDemoMode ? DEMO_USER_EMAIL : 'tu@email.com'}
               value={email}
               disabled={isSubmitting}
               aria-invalid={Boolean(fieldErrors.email)}

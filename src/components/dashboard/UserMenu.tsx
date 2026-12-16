@@ -4,11 +4,17 @@ import './UserMenu.css'
 
 export interface UserMenuProps {
   email: string | null
+  isDemoMode?: boolean
   isBusy?: boolean
   onLogout: () => Promise<void>
 }
 
-export function UserMenu({ email, isBusy = false, onLogout }: UserMenuProps) {
+export function UserMenu({
+  email,
+  isDemoMode = false,
+  isBusy = false,
+  onLogout,
+}: UserMenuProps) {
   const [isOpen, setIsOpen] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
@@ -67,8 +73,10 @@ export function UserMenu({ email, isBusy = false, onLogout }: UserMenuProps) {
       {isOpen ? (
         <div className="user-menu__dropdown" role="menu">
           <div className="user-menu__info">
-            <span className="user-menu__email">{email ?? 'Cuenta demo'}</span>
-            <span className="user-menu__badge">Modo demo</span>
+            <span className="user-menu__email">
+              {email ?? (isDemoMode ? 'Cuenta demo' : 'Usuario')}
+            </span>
+            {isDemoMode ? <span className="user-menu__badge">Modo demo</span> : null}
           </div>
           <button
             type="button"

@@ -6,6 +6,7 @@ export interface AuthContextValue {
   readonly loading: boolean
   readonly error: string | null
   readonly isSubmitting: boolean
+  readonly isDemoMode: boolean
   readonly login: (credentials: Credentials) => Promise<AuthUser>
   readonly register: (credentials: Credentials) => Promise<AuthUser>
   readonly logout: () => Promise<void>

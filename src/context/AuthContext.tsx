@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
-import { authService as defaultAuthService, type AuthService } from '../services'
+import {
+  authMode,
+  authService as defaultAuthService,
+  type AuthService,
+} from '../services'
 import type { AuthUser, Credentials } from '../types/auth'
 import { AuthContext, type AuthContextValue } from './authContextValue'
 
@@ -11,6 +15,7 @@ interface AuthSnapshot {
 
 export interface AuthProviderProps {
   service?: AuthService
+  isDemoMode?: boolean
   children: ReactNode
 }
 
@@ -20,6 +25,7 @@ function getErrorMessage(error: unknown, fallback: string): string {
 
 export function AuthProvider({
   service = defaultAuthService,
+  isDemoMode = authMode === 'mock',
   children,
 }: AuthProviderProps) {
   const [snapshot, setSnapshot] = useState<AuthSnapshot>({
@@ -118,6 +124,7 @@ export function AuthProvider({
     loading: !snapshot.resolved,
     error: snapshot.error,
     isSubmitting,
+    isDemoMode,
     login,
     register,
     logout,
