@@ -1,6 +1,6 @@
 # TodoApp — instrucciones para agentes
 
-Leer primero este archivo, [roadmap](docs/05-ROADMAP.md) y [estado](docs/07-PROGRESS.md). Para cada tarea consultar los documentos pertinentes: requisitos, arquitectura, UI, modelos y testing. La referencia visual es docs/assets/dashboard-reference.html (abrir en navegador). Los documentos son especificaciones, no prueba de funcionalidades implementadas.
+Leer primero este archivo. Para conocer el proyecto, seguir el orden de los documentos: [requisitos](docs/01-REQUIREMENTS.md), [arquitectura](docs/02-ARCHITECTURE.md), [roadmap](docs/03-ROADMAP.md), [diseño UI](docs/04-UI-DESIGN.md), [modelos](docs/05-DATA-MODELS.md), [testing](docs/06-TESTING.md), [estado](docs/07-PROGRESS.md) y [registro de IA](docs/08-AI-LOG.md). Antes de cada tarea consultar la etapa solicitada en el roadmap, el estado actual y las especificaciones pertinentes. La referencia visual es docs/assets/dashboard-reference.html (abrir en navegador). Los documentos son especificaciones, no prueba de funcionalidades implementadas.
 
 ## Protocolo obligatorio
 1. Inspeccionar rama, git status, código y dependencias. No tocar cambios ajenos ni secretos.

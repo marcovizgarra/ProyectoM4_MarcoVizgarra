@@ -32,18 +32,18 @@ Breakpoints operativos propuestos: mobile hasta 767px; tablet 768–1024px inclu
 
 ### Mobile
 - Estadísticas siempre compactas: icono y número juntos en una fila centrada, indicador (Total/Completadas/Pendientes) debajo. No cambian al expandir.
-- Botón hamburguesa junto a «Mi espacio de trabajo»; controla exclusivamente el detalle del progreso, no es navegación. Estado inicial plegado; al expandir mostrar chevron hacia arriba. Usar botón accesible con aria-expanded, aria-controls y nombre que indique la acción. Reiniciar plegado al regresar a mobile.
+- Hamburger menu junto a «Mi espacio de trabajo»; controla exclusivamente el detalle del progreso, no es navegación. Estado inicial plegado; al expandir mostrar chevron hacia arriba. Usar botón accesible con aria-expanded, aria-controls y nombre que indique la acción. Reiniciar plegado al regresar a mobile.
 - Plegado: solo relleno violeta y porcentaje, sin texto descriptivo, sin fondo gris de contenedor ni del track. Ambos fondos explícitamente #0F172A (no negro ni fondo transparente de un componente aislado); padding mínimo, no cero (referencia 2px vertical y 3px horizontal).
 - Desplegado: texto «Progreso general - 7 de 12 tareas completadas», fondo #1E293B del contenedor y #334155 del track, padding normal. Transición suave de fondo, altura y espaciado, ~300ms; respetar prefers-reduced-motion. No alterar porcentaje, extremos redondeados o fade parcial.
 - Conservar scroll independiente del listado; la altura disponible aumenta al plegar y se ajusta al desplegar.
 
 ### Tablet
 - Estadísticas: icono encima del número a la izquierda; texto del indicador más grande, a la derecha, ocupando espacio disponible y centrado verticalmente.
-- Progreso siempre con detalle visible, fondo del contenedor y track #0F172A, padding reducido. Solo se ve el relleno violeta y el porcentaje, además del texto explicativo. Sin hamburguesa.
+- Progreso siempre con detalle visible, fondo del contenedor y track #0F172A, padding reducido. Solo se ve el relleno violeta y el porcentaje, además del texto explicativo. Sin Hamburger menu.
 - Más espacio inferior dentro de las tarjetas de tareas (referencia padding-bottom 20px) y mayor separación vertical (12px). Conservar scroll independiente.
 
 ### Desktop
-Mantener diseño original: icono, número e indicador apilados; progreso completo con fondos originales y sin hamburguesa.
+Mantener diseño original: icono, número e indicador apilados; progreso completo con fondos originales y sin Hamburger menu.
 
 ## Responsive y aceptación
-Mobile first, sin scroll horizontal, controles de tamaño táctil, focus visible, contraste, keyboard. Verificar 360x800, 768x1024 y 1440x900; probar también límites 767/768 y 1024/1025 px, mobile plegado/desplegado por teclado y click, transición y reduced-motion, ausencia de fondo negro, estadísticas invariantes, tablet sin hamburguesa; tarjetas con títulos largos, 0/1/12 tareas, 0/58/100%, zoom 200%, scroll independiente. En 1.2 fixtures estáticas, no implementar CRUD ni servicios.
+Mobile first, sin scroll horizontal, controles de tamaño táctil, focus visible, contraste, keyboard. Verificar 360x800, 768x1024 y 1440x900; probar también límites 767/768 y 1024/1025 px, mobile plegado/desplegado por teclado y click, transición y reduced-motion, ausencia de fondo negro, estadísticas invariantes, tablet sin Hamburger menu; tarjetas con títulos largos, 0/1/12 tareas, 0/58/100%, zoom 200%, scroll independiente. En 1.2 fixtures estáticas, no implementar CRUD ni servicios.

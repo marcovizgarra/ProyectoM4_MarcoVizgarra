@@ -1,9 +1,9 @@
 # Roadmap incremental
-Reemplaza la numeración anterior como plan operativo de implementación. Cada etapa requiere plan aprobado, revisión, tests y commit semántico autorizado. No saltar etapas.
+Plan operativo de implementación del proyecto. Cada etapa requiere plan aprobado, revisión, tests y commit semántico autorizado. No saltar etapas.
 
 | Etapa | Alcance | Criterio de cierre | Commit sugerido |
 |---|---|---|---|
-| 1.0 | Auditoría y preparación (ChatGPT) | Respaldo, base limpia, docs y referencia revisados, build/lint local | chore: prepare todoapp foundation |
+| 1.0 | Auditoría y preparación (ChatGPT) | Base técnica, docs y referencia revisados, build/lint local | chore: prepare todoapp foundation |
 | 1.1 | Base visual, estructura, tokens, layout y UI base; configurar Vitest/RTL | npm ci, build, lint, test inicial, shell responsive | feat: establish project layout and design system |
 | 1.2 | Dashboard estático con fixtures 12/7/5, header, tarjetas, barra, scroll, placeholders visuales claramente inactivos | Fidelidad UI, scroll, tamaños, pruebas visuales/componentes | feat: implement dashboard layout |
 | 1.3 | Tipos, MockTaskService, useTasks, CRUD y modales con demo uid | Crear/editar/eliminar/toggle, validación, persistencia, cleanup, tests | feat: implement mock task management |
