@@ -1,0 +1,18 @@
+# Requisitos — PI M4
+Resumen propio de la presentación/consigna «Gestor estratégico de tareas» y rúbrica de Henry (no redistribuir originales).
+
+## Obligatorios
+- SPA React + TypeScript: componentes, props, hooks, diseño responsive mobile first, separación de lógica y UI.
+- Registro con email/contraseña y/o Google, login, logout, sesión persistente, rutas privadas y errores claros.
+- Crear tarea con título y descripción, listar, editar, eliminar, marcar completada; persistencia Firestore por userId, acceso exclusivo del propietario, loading/error y actualización automática (onSnapshot para objetivo excelente).
+- Botón que envía resumen de todas las tareas del usuario por email mediante AWS SES, invocado por Vercel Functions; validar payload, identidad y errores, estados loading/success/error y credenciales privadas en servidor.
+- Vitest + React Testing Library: unitarios, componentes, mocks de servicios externos, casos borde (tarea vacía, fallo serverless).
+- Deploy público funcional Vercel, variables de entorno correctas, evidencia de reglas de Firestore, .env ignorado y .env.example sin valores reales.
+- Arquitectura por capas, commits semánticos y README con descripción, decisiones, instalación, variables, URL producción, flujo email y reflexión de uso crítico de IA. Entregar enlace GitHub.
+
+## Extras oficiales
+Filtros todas/pendientes/completadas, vencimientos y orden por prioridad (previstos); drag & drop (postergado).
+## Decisiones del proyecto
+Dashboard, login, registro, modales crear/editar/eliminar, menú usuario, toasts, estadísticas y barra de progreso general. Login email/contraseña como mínimo elegido; no Google por ahora. No landing, perfil, Kanban, subtareas, progreso individual, categorías ni modo claro en alcance inicial. Icono campana visual, no sistema de notificaciones persistentes. Mocks solo para desarrollo, no satisfacen integraciones reales.
+## Criterio final
+Verificar contra cada requisito de la rúbrica, no dar por hecho que un mock o un diseño satisface funcionalidad. La evaluación final exige comprensión del código.

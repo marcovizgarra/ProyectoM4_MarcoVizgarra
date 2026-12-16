@@ -1,0 +1,43 @@
+# Tipos y contratos (propuesta técnica)
+Adaptar detalles a las versiones instaladas. Estos son contratos previstos, no código existente.
+
+```ts
+type Priority = 'low' | 'medium' | 'high';
+type DateOnly = string; // YYYY-MM-DD, validar calendario
+type IsoDateTime = string; // ISO UTC
+interface Task {
+  readonly id: string;
+  readonly userId: string;
+  title: string;
+  description: string;
+  completed: boolean;
+  readonly createdAt: IsoDateTime;
+  updatedAt: IsoDateTime;
+  dueDate: DateOnly | null;
+  priority: Priority;
+}
+type TaskFormValues = Pick<Task, 'title' | 'description' | 'dueDate' | 'priority'>;
+type CreateTaskInput = TaskFormValues;
+type UpdateTaskInput = Partial<TaskFormValues & Pick<Task, 'completed'>>;
+interface AuthUser { readonly uid: string; email: string | null }
+interface Credentials { email: string; password: string }
+type Unsubscribe = () => void;
+type ErrorHandler = (error: Error) => void;
+interface AuthService {
+  register(credentials: Credentials): Promise<AuthUser>;
+  login(credentials: Credentials): Promise<AuthUser>;
+  logout(): Promise<void>;
+  subscribe(onChange: (user: AuthUser | null) => void, onError: ErrorHandler): Unsubscribe;
+}
+interface TaskService {
+  subscribe(userId: string, onChange: (tasks: Task[]) => void, onError: ErrorHandler): Unsubscribe;
+  create(userId: string, values: CreateTaskInput): Promise<void>;
+  update(userId: string, id: string, values: UpdateTaskInput): Promise<void>;
+  remove(userId: string, id: string): Promise<void>;
+}
+interface EmailService {
+  sendSummary(): Promise<void>;
+}
+```
+MockTaskService persiste localStorage con claves versionadas y separadas por uid, emite snapshot inicial y tras cada mutación, devuelve cleanup; manejar JSON inválido/errores almacenamiento. Demo uid temporal hasta etapa 1.5; después uid de sesión. No migrar datos ficticios a producción. MockAuthService usa cuentas ficticias, no persiste password ni pretende validar credenciales de manera segura. EmailService obtiene contexto por inyección de dependencia; adaptador real agrega token y llama serverless. Mock puede simular éxito/fallo determinísticamente para tests. 
+Validar título no vacío tras trim, descripción editable (decisión: puede estar vacía), prioridad enum, fechas reales; proponer límites razonables título 120 y descripción 2000 caracteres, aplicar también en servidor/reglas. dueDate nullable evita undefined de Firestore. Fechas de creación y actualización generadas por servicio, en Firestore preferir serverTimestamp y convertir Timestamp a ISO en adaptador; manejar timestamps pendientes. id viene del documento. No aceptar id/userId/createdAt en update. Toggle usa valor deseado explícito. readonly es tipado, no seguridad. 
