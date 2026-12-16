@@ -5,6 +5,7 @@ import {
   type ApiRequestLike,
   type ApiResponseLike,
 } from '../../api/_lib/sendSummaryHandler'
+import { ServerConfigError } from '../../api/_lib/serverClients'
 import { buildSummaryEmail, escapeHtml } from '../../api/_lib/summaryTemplate'
 
 function createMockResponse() {
@@ -80,6 +81,31 @@ describe('POST /api/send-summary — validación de identidad, payload y AWS SES
     expect(resInvalid.getStatus()).toBe(401)
     expect(listUserTasks).not.toHaveBeenCalled()
     expect(sendEmail).not.toHaveBeenCalled()
+  })
+
+  it('devuelve 500 (no 401) cuando falla la configuración de Firebase Admin en el servidor', async () => {
+    const handler = createSendSummaryHandler({
+      verifyIdToken: vi
+        .fn()
+        .mockRejectedValue(
+          new ServerConfigError('missing_env:FIREBASE_PRIVATE_KEY', 'Falta clave'),
+        ),
+      listUserTasks: vi.fn(),
+      sendEmail: vi.fn(),
+    })
+
+    const mockRes = createMockResponse()
+    await handler(
+      {
+        method: 'POST',
+        headers: { authorization: 'Bearer token-valido' },
+        body: {},
+      },
+      mockRes.res,
+    )
+
+    expect(mockRes.getStatus()).toBe(500)
+    expect(String(mockRes.getBody()?.error ?? '')).toMatch(/configuración del servidor/i)
   })
 
   it('rechaza payloads inválidos e impide enviar a un destinatario o uid arbitrario', async () => {

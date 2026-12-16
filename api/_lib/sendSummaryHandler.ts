@@ -1,4 +1,8 @@
-import type { SendEmailPayload, VerifiedIdentity } from './serverClients.js'
+import {
+  ServerConfigError,
+  type SendEmailPayload,
+  type VerifiedIdentity,
+} from './serverClients.js'
 import { buildSummaryEmail, type SummaryTaskItem } from './summaryTemplate.js'
 
 export interface ApiRequestLike {
@@ -134,7 +138,14 @@ export function createSendSummaryHandler(deps: SendSummaryDependencies) {
     let identity: VerifiedIdentity
     try {
       identity = await deps.verifyIdToken(idToken)
-    } catch {
+    } catch (error) {
+      if (error instanceof ServerConfigError) {
+        res.status(500).json({
+          error:
+            'Error de configuración del servidor de autenticación. Revisá las variables de entorno de Firebase Admin.',
+        })
+        return
+      }
       res.status(401).json({
         error: 'Token de autenticación inválido o expirado.',
       })
@@ -182,7 +193,14 @@ export function createSendSummaryHandler(deps: SendSummaryDependencies) {
         text: emailContent.text,
         html: emailContent.html,
       })
-    } catch {
+    } catch (error) {
+      if (error instanceof ServerConfigError) {
+        res.status(500).json({
+          error:
+            'Error de configuración del servicio de correo. Revisá las variables de entorno de AWS SES.',
+        })
+        return
+      }
       res.status(502).json({
         error:
           'No pudimos enviar el correo en este momento. Verificá la configuración del servicio de email e intentá nuevamente.',
