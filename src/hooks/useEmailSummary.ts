@@ -17,8 +17,10 @@ export interface UseEmailSummaryResult {
   readonly dismissFeedback: () => void
 }
 
-const SUCCESS_MESSAGE =
+const DEMO_SUCCESS_MESSAGE =
   'Resumen simulado enviado en modo demo (no se envió un correo real).'
+const REAL_SUCCESS_MESSAGE =
+  'Resumen de tareas enviado correctamente a tu correo.'
 
 function getErrorMessage(error: unknown): string {
   if (error instanceof Error && error.message.trim().length > 0) {
@@ -63,11 +65,12 @@ export function useEmailSummary(
         return
       }
       feedbackIdRef.current += 1
+      const isDemo = service.isDemo ?? true
       setStatus('success')
       setFeedback({
         id: feedbackIdRef.current,
         variant: 'success',
-        message: SUCCESS_MESSAGE,
+        message: isDemo ? DEMO_SUCCESS_MESSAGE : REAL_SUCCESS_MESSAGE,
       })
     } catch (error) {
       if (!isMountedRef.current) {

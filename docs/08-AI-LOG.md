@@ -101,6 +101,15 @@ Este archivo registra hechos y reflexiones, no inventar revisiones, resultados n
 - **Pruebas reales y errores/correcciones:** En el primer intento de `npm run test:rules:emulator`, el puerto `8080` estaba ocupado localmente; se configuró el puerto `8088` en `firebase.json` y el test. Tras el ajuste, el Firestore Emulator `v1.22.0` ejecutó `tests/rules/firestore.rules.test.ts` (6/6 tests en verde), además de `npm run build`, `npm run lint`, `npm audit` (0 vulnerabilidades) y `npm run test` (57/57 tests en verde).
 - **Aprendizaje y pendientes:** Queda pendiente republicar en Firebase Console el ajuste menor del regex en `firestore.rules`, la revisión del usuario y la autorización del commit antes de pasar a la Etapa 2.4 (Vercel Function + AWS SES).
 
+## 2026-12-16 — Antigravity / Etapa 2.4
+- **Fecha / herramienta / etapa:** 2026-12-16 / Antigravity / Etapa 2.4 (Vercel Function + AWS SES y validación de identidad).
+- **Solicitud y contexto:** Tras republicar `firestore.rules` y autorizar commit/push de la Etapa 2.3 (`34bb26e`), el usuario aprobó implementar el endpoint serverless `POST /api/send-summary` con Firebase Admin y AWS SES en `feat/stage-2-4-aws-ses-email`.
+- **Propuesta de IA:** Implementar el handler desacoplado `api/_lib/sendSummaryHandler.ts`, el generador de plantilla con escape HTML (`api/_lib/summaryTemplate.ts`), los clientes Firebase Admin + AWS SES (`api/_lib/serverClients.ts`), el entrypoint `api/send-summary.ts`, `vercel.json` sin interceptar `/api` y el adaptador cliente `ApiEmailService`.
+- **Decisión humana y justificación:** El usuario aprobó el plan completo de la Etapa 2.4.
+- **Código revisado y explicación propia:** Pendiente de revisión y notas propias del usuario.
+- **Pruebas reales y errores/correcciones:** Al instalar `@vercel/node`, `npm audit` reportó 7 vulnerabilidades (2 moderate, 5 high) en 104 paquetes transitivos; se desinstaló `@vercel/node` y se tipó el entrypoint con las interfaces estructurales `ApiRequestLike`/`ApiResponseLike`, manteniendo 0 vulnerabilidades. `npm run build`, `npm run lint`, `npm audit` (0 vulnerabilidades) y `npm run test` (17 archivos, 66/66 tests) finalizaron con exit code `0`.
+- **Aprendizaje y pendientes:** Queda pendiente configurar las credenciales privadas de Firebase Admin y AWS SES (solo servidor, en `.env` local con `vercel dev` o en Vercel) para ejecutar el envío real controlado, la revisión humana y la autorización del commit de cierre del Bloque B.
+
 ## Plantilla por intervención
 Fecha / herramienta / etapa:
 Solicitud y contexto:

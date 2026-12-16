@@ -1,16 +1,36 @@
 # Estado de implementación
-Fecha: 2026-12-16. Etapa actual: 2.3 (Bloque B — Reglas de seguridad y pruebas con Firestore Emulator) — implementada y verificada en `feat/stage-2-3-firestore-rules-tests`, pendiente de revisión y aprobación humana.
-Etapas 1.0–2.2 completadas y commiteadas (`2.1` y `2.2` verificadas contra Firebase Auth y Cloud Firestore reales por el usuario). En `feat/stage-2-3-firestore-rules-tests` se endureció `firestore.rules` y se ejecutó la suite automatizada real contra el Firestore Emulator v1.22.0 (6/6 tests de seguridad en verde).
+Fecha: 2026-12-16. Etapa actual: 2.4 (Bloque B — Vercel Function + AWS SES y validación de identidad) — implementada en `feat/stage-2-4-aws-ses-email`, pendiente de prueba de envío real controlado (con variables de servidor configuradas en `.env` / Vercel) y aprobación humana.
+Etapas 1.0–2.3 completadas y commiteadas (`2.1`, `2.2` y `2.3` pusheadas a `origin` con Auth/Firestore reales y 6/6 tests del Emulator en verde). En `feat/stage-2-4-aws-ses-email` se implementó `POST /api/send-summary` con Firebase Admin + AWS SES y el cliente `ApiEmailService`.
 
 | Etapa | Estado |
 |---|---|
 | 1.0 | Integrada en `main` (`d68ab26`) |
 | 1.1–1.7 | Completadas en ramas del Bloque A (`0fc4c41`) |
-| 2.1 | Commiteada y pusheada (`f48bef1`); login real verificado por el usuario |
-| 2.2 | Commiteada y pusheada (`23a08f3`); CRUD y `onSnapshot` reales verificados por el usuario |
-| 2.3 | Implementada en `feat/stage-2-3-firestore-rules-tests`; Emulator rules (6/6) + build/lint/audit/unit tests (57/57) en verde; pendiente aprobación humana |
-| 2.4 | Pendiente (Bloque B) |
+| 2.1 | Commiteada y pusheada (`f48bef1`); Auth real verificado por el usuario |
+| 2.2 | Commiteada y pusheada (`23a08f3`); Firestore y `onSnapshot` reales verificados por el usuario |
+| 2.3 | Commiteada y pusheada (`34bb26e`); 6/6 tests de reglas reales en Firestore Emulator |
+| 2.4 | Implementada en `feat/stage-2-4-aws-ses-email`; build/lint/audit/tests (66/66) en verde; pendiente envío real controlado y aprobación humana |
 | 3.1–3.3 | Pendientes (Bloque C) |
+
+## Registro Etapa 2.4
+- **Fecha, rama/commit, etapa:** 2026-12-16 · rama `feat/stage-2-4-aws-ses-email` (creada desde `feat/stage-2-3-firestore-rules-tests` `34bb26e`, sin commit aún) · Etapa 2.4.
+- **Cambios y decisiones:**
+  - Dependencias de servidor instaladas: `firebase-admin` y `@aws-sdk/client-ses` (0 vulnerabilidades). Se descartó `@vercel/node` tras comprobar que arrastraba 104 paquetes transitivos con 7 vulnerabilidades, reemplazándolo por interfaces estructurales estrictas `ApiRequestLike` / `ApiResponseLike` compatibles con Vercel Functions.
+  - `vercel.json`: SPA fallback para React Router excluyendo explícitamente `/api/*`.
+  - `tsconfig.api.json` + referencia en `tsconfig.json` y `tsconfig.test.json`: `api/` cubierto por `tsc -b` y `eslint .` en modo estricto.
+  - Serverless (`api/send-summary.ts`, `api/_lib/sendSummaryHandler.ts`, `api/_lib/serverClients.ts`, `api/_lib/summaryTemplate.ts`): acepta solo `POST`, exige `Authorization: Bearer <token>`, rechaza cualquier payload arbitrario (`400`, impidiendo destinatario/uid/listado enviados desde cliente), verifica ID token con Firebase Admin (`401`), aplica rate limiting por `uid` (`429`), consulta tareas del propio usuario en Firestore, escapa HTML para prevenir inyección, envía correo por AWS SES solo al email verificado en el token y devuelve errores sanitizados sin loguear secretos.
+  - Cliente (`src/services/api/apiEmailService.ts`, `src/services/index.ts`, `src/hooks/useEmailSummary.ts`): envía `POST /api/send-summary` con ID token fresco de Firebase Auth cuando `hasFirebaseClientConfig()` es `true` (`emailMode: 'api'`), manteniendo `MockEmailService` y `isDemo` para tests determinísticos.
+- **Comandos, resultados y pruebas manuales:**
+  - `npm run build` (`tsc -b && vite build`) → exit code `0` (101 módulos transformados; `src/`, `api/` y `tests/` tipados sin errores).
+  - `npm run lint` (`eslint .`) → exit code `0` (0 errores/advertencias).
+  - `npm audit` → exit code `0` (0 vulnerabilidades).
+  - `npm run test` (`vitest run`) → exit code `0` (17 archivos, **66/66 tests aprobados**, incluyendo `tests/api/sendSummaryHandler.test.ts` y `tests/services/apiEmailService.test.ts`).
+  - Envío real controlado con AWS SES: **pendiente** por parte del usuario tras configurar las 7 variables privadas de servidor (`FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY`, `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `SES_FROM_EMAIL`) en `.env` local (con `npx vercel dev`) o en Vercel (Etapa 3.2).
+- **Limitaciones y pendientes:**
+  - `vite` (`npm run dev`) no ejecuta `api/` por sí solo: para probar `/api/send-summary` localmente con AWS SES real se requiere `npx vercel dev` (o probar tras el deploy en Vercel en la Etapa 3.2).
+  - Aprobación humana de la etapa 2.4 y autorización explícita de commit (`feat: send task summaries with aws ses`).
+  - Próxima etapa tras aprobación: **Bloque C — 3.1 (Testing integral y seguridad)**.
+- **Aprobación del usuario:** Pendiente.
 
 ## Registro Etapa 2.3
 - **Fecha, rama/commit, etapa:** 2026-12-16 · rama `feat/stage-2-3-firestore-rules-tests` (creada desde `feat/stage-2-2-firestore-tasks` `23a08f3`, sin commit aún) · Etapa 2.3.

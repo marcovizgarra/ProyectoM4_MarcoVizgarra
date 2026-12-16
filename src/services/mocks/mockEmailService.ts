@@ -30,6 +30,7 @@ export function createMockEmailService(
   } = options
 
   return {
+    isDemo: true,
     async sendSummary(): Promise<void> {
       await wait(delayMs)
 

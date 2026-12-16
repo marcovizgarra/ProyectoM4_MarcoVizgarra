@@ -1,4 +1,5 @@
 import { createDemoSeedTasks } from '../data/dashboardFixtures'
+import { createApiEmailService } from './api/apiEmailService'
 import { DEMO_USER_EMAIL, type AuthService } from './authService'
 import type { EmailService } from './emailService'
 import { createFirebaseAuthService } from './firebase/firebaseAuthService'
@@ -11,11 +12,13 @@ import { DEMO_USER_ID, type TaskService } from './taskService'
 
 export type AuthMode = 'firebase' | 'mock'
 export type TaskMode = 'firestore' | 'mock'
+export type EmailMode = 'api' | 'mock'
 
 const firebaseConfigured = hasFirebaseClientConfig()
 
 export const authMode: AuthMode = firebaseConfigured ? 'firebase' : 'mock'
 export const taskMode: TaskMode = firebaseConfigured ? 'firestore' : 'mock'
+export const emailMode: EmailMode = firebaseConfigured ? 'api' : 'mock'
 
 export const authService: AuthService =
   authMode === 'firebase'
@@ -31,9 +34,10 @@ export const taskService: TaskService =
         },
       })
 
-export const emailService: EmailService = createMockEmailService({
-  delayMs: 350,
-})
+export const emailService: EmailService =
+  emailMode === 'api'
+    ? createApiEmailService()
+    : createMockEmailService({ delayMs: 350 })
 
 export {
   DEMO_USER_EMAIL,
