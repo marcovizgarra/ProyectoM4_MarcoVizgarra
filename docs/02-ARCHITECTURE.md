@@ -35,5 +35,17 @@ Mock: sesión y datos ficticios locales por usuario, sin guardar contraseñas ni
 - **Endpoints serverless (`api/`):**
   - `GET /api/verify-email` y `POST /api/verify-email`: validan Bearer token de Firebase Admin, exigen `email_verified === true` antes de invocar SES, derivan `uid` y `email` exclusivamente del token y rechazan payloads con destinatarios/UIDs ajenos (`400`). Usan `@aws-sdk/client-sesv2` (`GetEmailIdentityCommand`, `CreateEmailIdentityCommand`, manejando `NotFoundException` y `AlreadyExistsException` concurrente) y reenvío **no destructivo** con `VerifyEmailIdentityCommand` (`@aws-sdk/client-ses`) para identidades pendientes o expiradas sin eliminar identidades ni exponer el remitente.
   - `POST /api/send-summary`: verifica el Bearer token, valida payload vacío `{}`, exige `email_verified === true` y comprueba en backend `VerifiedForSendingStatus === true` en AWS SES antes de consultar tareas del usuario en Firestore y enviar por `@aws-sdk/client-ses` (`SendEmailCommand`). Nunca confía en el estado habilitado/deshabilitado del frontend ni en datos arbitrarios del cliente.
-- **Límites persistentes y concurrencia:** colección server-only `rateLimits` en Firestore (bloqueada a clientes por `match /{document=**} { allow read, write: if false; }`) con transacciones atómicas por usuario y límite global de aplicación para `GET /api/verify-email`, `POST /api/verify-email` y `POST /api/send-summary`, protegiendo las cuotas de SES Sandbox entre instancias serverless.
+- **Límites persistentes y concurrencia:** colección server-only `rateLimits` en Firestore (bloqueada a clientes por `match /{document=**} { allow read, write: if false; }`) con transacciones atómicas por usuario y límite global de aplicación para `GET /api/verify-email`, `POST /api/verify-email` y `POST /api/send-summary`, limitando solicitudes entre instancias serverless. Los límites globales de verificación y resumen son independientes: no garantizan una separación común de un segundo entre endpoints. AWS puede rechazar temporalmente solicitudes concurrentes; el backend maneja el error. La API devuelve `Retry-After` ante límites, aunque la UI no muestra una cuenta regresiva exacta.
 - **Secretos y deploy:** AWS SES y Firebase Admin solo en servidor (jamás en `VITE_*`), no loguear secretos y devolver errores sanitizados. En Vercel configurar SPA fallback sin interceptar `/api`, verificar URLs directas y variables. Configuración pública SDK Firebase no equivale a secreto.
+
+### IAM de AWS SES (configuración confirmada por el usuario, 2026-12-17)
+
+Las tres políticas se encuentran asociadas a `todoapp-ses` en `us-east-2`. Sustituir `ACCOUNT_ID` y `SES_FROM_EMAIL` por los valores propios al reproducir la configuración; no publicar credenciales.
+
+| Política | Acción | Recurso / condición |
+|---|---|---|
+| `TodoAppSESSendEmail` | `ses:SendEmail` | `arn:aws:ses:us-east-2:ACCOUNT_ID:identity/*`, `StringEquals` sobre `ses:FromAddress` con el remitente configurado |
+| `TodoAppSESVerifyEmail` | `ses:CreateEmailIdentity`, `ses:GetEmailIdentity` | `arn:aws:ses:us-east-2:ACCOUNT_ID:identity/*@*` |
+| `TodoAppSESResendVerification` | `ses:VerifyEmailIdentity` | `Resource: "*"`, `StringEquals` sobre `aws:RequestedRegion` = `us-east-2` |
+
+No se concede `ses:DeleteEmailIdentity`. La política de envío se ajustó para permitir los destinatarios verificados manteniendo la restricción de remitente. El usuario confirmó un envío real después de ese ajuste y, el 17/12/2026, el reenvío real de verificación sin modificar credenciales ni código.
