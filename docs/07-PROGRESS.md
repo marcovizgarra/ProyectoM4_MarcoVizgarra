@@ -1,6 +1,6 @@
 # Estado de implementación
-Fecha: 2026-12-16. Etapa actual: 2.6 — Mejoras de UX/UI y endurecimiento técnico (`feat/stage-2-6-ux-hardening`, creada desde `bdbc66b`), pendiente de revisión visual manual y aprobación humana.
-Etapas 1.0–2.6 base completadas y validadas en entorno real en Vercel (Auth email/contraseña + Google, Firestore + `onSnapshot`, Emulator rules 7/7, verificación autónoma de destinatarios en AWS SES Sandbox y envío real de resúmenes).
+Fecha: 2026-12-17. Etapa actual: 3.1 — Auditoría integral y seguridad, tarea 1: endurecimiento de validación de fechas en `firestore.rules` (`feat/stage-3-1-security-audit`, creada desde `0f9e4d1`). Implementada, probada en Firebase Emulator (14/14) y publicada manualmente por el usuario en Firebase Console; **pendiente de validación en entorno real, aprobación de commit y resto de tareas de 3.1**.
+Etapas 1.0–2.6 base completadas y validadas en entorno real en Vercel (Auth email/contraseña + Google, Firestore + `onSnapshot`, Emulator rules, verificación autónoma de destinatarios en AWS SES Sandbox y envío real de resúmenes); Etapa 2.6 UX & hardening commiteada en `0f9e4d1`.
 
 | Etapa | Estado |
 |---|---|
@@ -12,8 +12,42 @@ Etapas 1.0–2.6 base completadas y validadas en entorno real en Vercel (Auth em
 | 2.4 | Commiteada y pusheada (`6f0a085`, `968288e`, `011c67a`); envío real AWS SES verificado por el usuario en Vercel |
 | 2.5 | Commiteada y pusheada (`20ba543`); Google Auth validado en entorno real en Vercel |
 | 2.6 (base) | Commiteada y pusheada (`bdbc66b`); flujo principal de verificación autónoma y envío de resúmenes validado en entorno real en Vercel |
-| 2.6 (UX & hardening) | Implementada en `feat/stage-2-6-ux-hardening`; build/lint/audit (0 vulns)/Vitest (102/102)/Emulator (7/7) en verde; pendiente revisión manual y aprobación humana |
-| 3.1–3.3 | Pendientes (Bloque C — incluye validación avanzada de fechas en `firestore.rules`, evaluación IAM de `ses:VerifyEmailIdentity` y prueba real de reenvío) |
+| 2.6 (UX & hardening) | Commiteada y pusheada (`0f9e4d1`) |
+| 3.1 (Tarea 1: `firestore.rules` fechas) | Implementada en `feat/stage-3-1-security-audit` (Emulator 14/14, Vitest 102/102, build/lint/audit en verde) y publicada manualmente por el usuario en Firebase Console; **pendiente validación en entorno real y autorización de commit** |
+| 3.1 (resto) – 3.3 | Pendientes (Bloque C — regresión integral, evaluación IAM de `ses:VerifyEmailIdentity` + prueba real de reenvío, deploy final y README de entrega) |
+
+## Registro Etapa 3.1 — Tarea 1: Endurecimiento de validación de fechas en `firestore.rules`
+- **Fecha, rama/commit, etapa:** 2026-12-17 · rama `feat/stage-3-1-security-audit` (creada desde `feat/stage-2-6-ux-hardening` `0f9e4d1`, sin commit aún) · Etapa 3.1 (Auditoría integral y seguridad — reglas de fechas).
+- **Cambios y decisiones:**
+  - **`firestore.rules` (enfoque KISS, sin lecturas `get()`/`exists()` adicionales):**
+    - Se extrajo la validación de `dueDate` fuera de `isValidTaskFields(data)` (conservando `'dueDate'` en `hasAll`/`hasOnly`) para que la validación general de campos nunca contradiga la excepción de `update` que preserva vencimientos vencidos o legacy sin modificar.
+    - Se agregaron funciones puras: `isLeapYear(year)`, `daysInMonth(year, month)` (28/29/30/31 y regla gregoriana de bisiestos), `isValidDueDateFormat(value)` (corte previo a `split`/`int`), `isDateTimestampInAllowedRange(candidateDate)`, `isValidCalendarDueDateInRange(value)`, `isValidDueDateForCreate(value)` y `isValidDueDateForUpdate(newValue, oldValue)`.
+    - Se conservaron intactas todas las protecciones previas: autenticación obligatoria, aislamiento por `userId`, inmutabilidad de `userId` y `createdAt`, lista cerrada de campos, tipos y longitudes (`title <= 120`, `description <= 2000`), `completed == false` en `create`, `createdAt`/`updatedAt == request.time`, denegación de `rateLimits/*` y catch-all `/{document=**}`.
+    - No se modificó ningún archivo en `src/`, `api/`, AWS, Firebase Auth, Vercel ni `.env`.
+  - **Diferencia expresa entre frontend y `firestore.rules`:**
+    - **Frontend (`src/utils/date.ts`):** conserva el rango exacto en calendario local `[hoyLocal, hoyLocal + 5 años]` (con ajuste `29/02 → 28/02` en años destino no bisiestos).
+    - **Reglas de Firestore (`firestore.rules`):** usan `request.time` (UTC, fuente confiable en servidor) con tolerancia máxima justificada de ±1 día sobre la fecha de referencia (`minDate = request.time.date() - 1d`, `maxDate = add5Years(request.time.date() + 1d)` con clamp `29/02 → 28/02`) para absorber todos los husos horarios (`UTC-12` a `UTC+14`) cerca de medianoche UTC sin falsos rechazos. La tolerancia existe **exclusivamente** en las reglas.
+  - **Evaluación de documentos legacy (sin migrar ni eliminar datos):**
+    - Documentos anteriores con fechas vencidas o calendáricamente inválidas (por ejemplo `2026-02-30` aceptado por la regex previa) siguen pudiendo leerse, eliminarse, completarse o editarse en otros campos mientras `dueDate` permanezca intacto (`newValue == oldValue && (oldValue == null || oldValue is string)`). También pueden limpiarse asignando `dueDate: null` o actualizarse a una fecha válida en rango. Ningún `create` ni `update` puede introducir una nueva fecha inválida o fuera de rango. En UI, `mapFirestoreTaskDocument` ya interpreta de forma segura fechas legacy inválidas como `null`.
+  - **Pruebas dinámicas en Emulator (`tests/rules/firestore.rules.test.ts`):**
+    - Se eliminaron las fechas fijas previas (`2026-12-25`, `2026-12-20`) reemplazándolas por helpers dinámicos alineados al reloj UTC real del emulador (`getEmulatorTodayUtc()`).
+    - Se agregaron 7 suites/casos positivos y negativos independientes que verifican: fecha actual, límite de 5 años, límites exactos de la tolerancia ±1 día UTC y rechazos inmediatamente fuera de rango, `1998-05-15` / `3350-01-01` / `0000-01-01`, años bisiestos válidos e inválidos calculados dinámicamente en la ventana, meses de 28/29/30/31 días, conversiones numéricas de meses y días `08` y `09`, cambios de año (`31/12 → 01/01`), `dueDate: null`, edición/completado/limpieza de tareas vencidas, rechazo de reemplazo por fecha inválida y comportamiento con documentos legacy inválidos, además de las 7 pruebas previas de autenticación, aislamiento cruzado, inmutabilidad, campos inválidos, `rateLimits` y `onSnapshot`.
+- **Comandos, resultados y pruebas:**
+  - `npm run test:rules:emulator` (`firebase-tools@15.40.0` + `cloud-firestore-emulator-v1.22.0.jar`, Java Temurin 21 JRE instalado con autorización del usuario en esta PC) → exit code `0` (**1 archivo, 14/14 tests aprobados**). Verificado `firestore-debug.log` sin errores de evaluación dentro de las funciones de fecha (L9–L56).
+  - `npm run test` (`vitest run`) → exit code `0` (**23 archivos, 102/102 tests aprobados**).
+  - `npm run build` (`tsc -b && vite build`) → exit code `0` (107 módulos transformados).
+  - `npm run lint` (`eslint .`) → exit code `0` (0 errores/advertencias).
+  - `npm audit` → exit code `0` (**0 vulnerabilidades**).
+- **Procedimiento de reversión:**
+  - En repositorio local: `git checkout 0f9e4d1 -- firestore.rules` (o restaurar la versión previa de 73 líneas).
+  - En Firebase Console (tras publicación manual): pestaña *Firestore Database → Rules → History* y restaurar la versión publicada anteriormente con un clic (o pegar la versión previa y publicar).
+- **Limitaciones y pendientes:**
+  - **Publicación y validación real:** las nuevas `firestore.rules` fueron **publicadas manualmente por el usuario en Firebase Console** (sin ejecutar `firebase deploy`); queda pendiente la validación manual en entorno real contra Firestore de producción.
+  - Un cliente directo a Firestore todavía puede escribir una fecha 1 día anterior a `hoyUTC` o 1 día posterior a `hoyUTC + 5 años` por la tolerancia horaria UTC/local (margen mínimo justificado para no romper husos `UTC-12..UTC+14`).
+  - En pruebas de Emulator, `request.time` usa el reloj UTC actual del host; los escenarios de cambio de año y medianoche UTC se verifican mediante fechas relativas exactas al límite de ±1 día y transición `31/12 → 01/01` dentro de la ventana.
+  - Resto de Etapa 3.1 pendiente: regresión integral y evaluación del permiso IAM `ses:VerifyEmailIdentity` + prueba real de reenvío en AWS SES.
+  - Pendiente aprobación humana y autorización explícita de commit.
+- **Aprobación del usuario:** Pendiente.
 
 ## Registro Etapa 2.6 — Mejoras UX/UI y endurecimiento técnico
 - **Fecha, rama/commit, etapa:** 2026-12-16 · rama `feat/stage-2-6-ux-hardening` (creada desde `bdbc66b`, sin commit aún) · Etapa 2.6 (hardening).
