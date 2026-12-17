@@ -1,0 +1,103 @@
+.ui-toast-region {
+  position: fixed;
+  right: var(--space-3);
+  left: var(--space-3);
+  bottom: var(--space-4);
+  z-index: 40;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.ui-toast {
+  pointer-events: auto;
+  width: 100%;
+  max-width: 420px;
+  padding: var(--space-3) var(--space-3-5);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-strong);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: 0 14px 32px rgba(2, 6, 23, 0.6);
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2-5);
+  animation: ui-toast-in 180ms ease-out;
+}
+
+.ui-toast--success {
+  border-color: rgba(16, 185, 129, 0.55);
+}
+
+.ui-toast--error {
+  border-color: rgba(239, 68, 68, 0.6);
+}
+
+.ui-toast__icon {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.ui-toast--success .ui-toast__icon {
+  color: var(--color-success-text);
+}
+
+.ui-toast--error .ui-toast__icon {
+  color: var(--color-danger-text);
+}
+
+.ui-toast__message {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+  overflow-wrap: anywhere;
+}
+
+.ui-toast__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  margin: -4px -4px -4px 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.ui-toast__close:hover {
+  background-color: var(--color-surface-hover);
+  color: var(--color-text);
+}
+
+@keyframes ui-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (min-width: 768px) {
+  .ui-toast-region {
+    left: auto;
+    right: var(--space-5);
+    bottom: var(--space-5);
+    justify-content: flex-end;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-toast {
+    animation: none;
+  }
+}

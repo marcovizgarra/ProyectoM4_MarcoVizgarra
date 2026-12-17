@@ -1,0 +1,118 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isLeapYear(year) {
+      return (year % 4 == 0 && year % 100 != 0) || (year % 400 == 0);
+    }
+
+    function daysInMonth(year, month) {
+      return month == 2
+        ? (isLeapYear(year) ? 29 : 28)
+        : (month in [4, 6, 9, 11] ? 30 : 31);
+    }
+
+    function isValidDueDateFormat(value) {
+      return value is string
+        && value.matches('^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$');
+    }
+
+    function isDateTimestampInAllowedRange(candidateDate) {
+      // Tolerancia de ±1 día sobre request.time (UTC) para cubrir husos horarios locales (UTC-12 a UTC+14).
+      let minDate = request.time.date() - duration.value(1, 'd');
+      let maxRef = request.time.date() + duration.value(1, 'd');
+      let maxYear = maxRef.year() + 5;
+      let maxMonth = maxRef.month();
+      let maxMonthDays = daysInMonth(maxYear, maxMonth);
+      let maxDay = maxRef.day() > maxMonthDays ? maxMonthDays : maxRef.day();
+      let maxDate = timestamp.date(maxYear, maxMonth, maxDay);
+
+      return candidateDate >= minDate && candidateDate <= maxDate;
+    }
+
+    function isValidCalendarDueDateInRange(value) {
+      let parts = value.split('-');
+      let year = int(parts[0]);
+      let month = int(parts[1]);
+      let day = int(parts[2]);
+
+      return year >= 1
+        && day <= daysInMonth(year, month)
+        && isDateTimestampInAllowedRange(timestamp.date(year, month, day));
+    }
+
+    function isValidDueDateForCreate(value) {
+      return value == null
+        || (isValidDueDateFormat(value) && isValidCalendarDueDateInRange(value));
+    }
+
+    function isValidDueDateForUpdate(newValue, oldValue) {
+      return isValidDueDateForCreate(newValue)
+        || (newValue == oldValue && (oldValue == null || oldValue is string));
+    }
+
+    function isValidTaskFields(data) {
+      return data.keys().hasAll([
+          'userId',
+          'title',
+          'description',
+          'completed',
+          'priority',
+          'dueDate',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId',
+          'title',
+          'description',
+          'completed',
+          'priority',
+          'dueDate',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.userId is string
+        && data.userId.size() > 0
+        && data.title is string
+        && data.title.trim().size() > 0
+        && data.title.size() <= 120
+        && data.description is string
+        && data.description.size() <= 2000
+        && data.completed is bool
+        && data.priority in ['low', 'medium', 'high'];
+    }
+
+    match /tasks/{taskId} {
+      allow read: if isAuthenticated()
+        && resource.data.userId == request.auth.uid;
+
+      allow create: if isAuthenticated()
+        && isValidTaskFields(request.resource.data)
+        && isValidDueDateForCreate(request.resource.data.dueDate)
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.completed == false
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+
+      allow update: if isAuthenticated()
+        && resource.data.userId == request.auth.uid
+        && isValidTaskFields(request.resource.data)
+        && isValidDueDateForUpdate(request.resource.data.dueDate, resource.data.dueDate)
+        && request.resource.data.userId == resource.data.userId
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time;
+
+      allow delete: if isAuthenticated()
+        && resource.data.userId == request.auth.uid;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

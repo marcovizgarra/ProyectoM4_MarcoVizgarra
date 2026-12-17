@@ -1,0 +1,23 @@
+.ui-card {
+  background-color: var(--color-surface);
+  border-radius: var(--radius-md);
+  min-width: 0;
+}
+
+.ui-card--none {
+  padding: 0;
+}
+
+.ui-card--sm {
+  padding: var(--space-3);
+}
+
+.ui-card--md {
+  padding: var(--space-3);
+}
+
+@media (min-width: 768px) {
+  .ui-card--md {
+    padding: var(--space-3-5);
+  }
+}
