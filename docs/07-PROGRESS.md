@@ -1,5 +1,5 @@
 # Estado de implementación
-Fecha: 2026-12-17. Etapa actual: 3.1 — Auditoría integral y seguridad, tarea 1: endurecimiento de validación de fechas en `firestore.rules` (`feat/stage-3-1-security-audit`, creada desde `0f9e4d1`). Implementada, probada en Firebase Emulator (14/14) y publicada manualmente por el usuario en Firebase Console; **pendiente de validación en entorno real, aprobación de commit y resto de tareas de 3.1**.
+Fecha: 2026-12-17. Etapa actual: 3.1 — Auditoría integral y seguridad. Rama `feat/stage-3-1-security-audit`, commit auditado `ad5b645`; reglas publicadas y funcionamiento real confirmado por el usuario. Reenvío SES confirmado. Auditoría de código realizada por ChatGPT; cierre condicionado a repetir pruebas y aprobar documentación.
 Etapas 1.0–2.6 base completadas y validadas en entorno real en Vercel (Auth email/contraseña + Google, Firestore + `onSnapshot`, Emulator rules, verificación autónoma de destinatarios en AWS SES Sandbox y envío real de resúmenes); Etapa 2.6 UX & hardening commiteada en `0f9e4d1`.
 
 | Etapa | Estado |
@@ -13,8 +13,20 @@ Etapas 1.0–2.6 base completadas y validadas en entorno real en Vercel (Auth em
 | 2.5 | Commiteada y pusheada (`20ba543`); Google Auth validado en entorno real en Vercel |
 | 2.6 (base) | Commiteada y pusheada (`bdbc66b`); flujo principal de verificación autónoma y envío de resúmenes validado en entorno real en Vercel |
 | 2.6 (UX & hardening) | Commiteada y pusheada (`0f9e4d1`) |
-| 3.1 (Tarea 1: `firestore.rules` fechas) | Implementada en `feat/stage-3-1-security-audit` (Emulator 14/14, Vitest 102/102, build/lint/audit en verde) y publicada manualmente por el usuario en Firebase Console; **pendiente validación en entorno real y autorización de commit** |
-| 3.1 (resto) – 3.3 | Pendientes (Bloque C — regresión integral, evaluación IAM de `ses:VerifyEmailIdentity` + prueba real de reenvío, deploy final y README de entrega) |
+| 3.1 (Tarea 1: `firestore.rules` fechas) | Implementada en `feat/stage-3-1-security-audit` (Emulator 14/14, Vitest 102/102, build/lint/audit en verde) y publicada manualmente por el usuario en Firebase Console; funcionamiento real confirmado por el usuario; commit `ad5b645` |
+| 3.1 (resto) | Reenvío AWS real confirmado; revisión independiente de código y casos de prueba realizada. Pendiente repetición independiente de comandos y aprobación de cierre. |
+| 3.2 | Integración en `main`, despliegue Production y validación de URL pública definitiva pendientes. |
+| 3.3 | README actualizado en la rama de auditoría; URL definitiva, evidencias y aprobación de entrega pendientes. |
+
+## Registro Etapa 3.1 — Auditoría independiente y comprobaciones reales (17/12/2026)
+
+- **Base:** `ad5b6453f64ccba17e633080d4619ac6e2634ba1`, 17 commits por delante de `main`, sin divergencia hacia atrás al consultar GitHub. El último commit modificó solo reglas, pruebas de reglas y documentación. Estado GitHub del deploy Vercel: `success`.
+- **AWS:** el usuario creó `TodoAppSESResendVerification`, con `ses:VerifyEmailIdentity`, recurso `*` y condición `aws:RequestedRegion = us-east-2`, y la asoció a `todoapp-ses` conservando las dos políticas anteriores. Confirmó reenvío real exitoso. La política de envío vigente se describe en `02-ARCHITECTURE.md`: ARN de identidades de la región/cuenta y condición `ses:FromAddress`, no exclusivamente ARN del remitente. No se requirieron nuevas credenciales ni redeploy para habilitar IAM.
+- **Firestore:** el usuario confirmó que funciona todo tras la publicación manual de las reglas y la prueba de regresión solicitada. ChatGPT inspeccionó reglas, adaptador Firestore, autenticación, hooks, handlers, validación de payload, cuotas y casos de prueba. No identificó un fallo crítico en el código revisado. Se verificó además en Python la inclusión del rango local dentro del rango UTC de las reglas para 438.291 combinaciones de fechas de un ciclo gregoriano de 400 años y desplazamientos de referencia -1/0/+1 día: cero fallos. Es una comprobación matemática, no una ejecución del emulador.
+- **Resultados registrados por Antigravity:** 102/102 Vitest, 14/14 Emulator, build/lint correctos y `npm audit` sin vulnerabilidades reportadas. No se han vuelto a ejecutar independientemente esos comandos. El acceso a GitHub mediante conector permitió inspección, pero el clon desde el entorno de ChatGPT falló por DNS; no se encontró ejecución GitHub Actions para el commit. El resultado de npm audit no cubre el CLI externo de Firebase ejecutado con npx.
+- **Limitaciones aceptadas para el alcance académico:** cooldowns globales separados para verificación y resumen (posible rechazo temporal de AWS bajo concurrencia); UI sin cuenta regresiva basada en `Retry-After`; tolerancia de fechas aplicada antes de sumar cinco años (en transiciones de febrero puede equivaler a dos días de diferencia en el límite superior). No se recomienda añadir funcionalidades ni alterar código central por estos hallazgos.
+- **Pendientes reales:** repetir comandos de verificación, aprobar cierre 3.1, integrar `main`, validar producción y URL pública, comprobar envío de resumen con la tercera cuenta si todavía no se realizó y completar evidencias de entrega. No se presume que todas las pruebas individuales manuales se ejecutaron: se registra la confirmación general del usuario.
+- Los registros de etapas anteriores se conservan como historial; los pendientes o configuraciones descritos allí quedan sustituidos por este estado cuando corresponda.
 
 ## Registro Etapa 3.1 — Tarea 1: Endurecimiento de validación de fechas en `firestore.rules`
 - **Fecha, rama/commit, etapa:** 2026-12-17 · rama `feat/stage-3-1-security-audit` (creada desde `feat/stage-2-6-ux-hardening` `0f9e4d1`, sin commit aún) · Etapa 3.1 (Auditoría integral y seguridad — reglas de fechas).
