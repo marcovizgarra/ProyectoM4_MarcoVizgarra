@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { LogOutIcon, UserIcon } from '../ui/Icons'
 import './UserMenu.css'
 
@@ -6,6 +6,8 @@ export interface UserMenuProps {
   email: string | null
   isDemoMode?: boolean
   isBusy?: boolean
+  confirmDelete?: boolean
+  onToggleConfirmDelete?: (nextValue: boolean) => void
   onLogout: () => Promise<void>
 }
 
@@ -13,11 +15,15 @@ export function UserMenu({
   email,
   isDemoMode = false,
   isBusy = false,
+  confirmDelete = true,
+  onToggleConfirmDelete,
   onLogout,
 }: UserMenuProps) {
   const [isOpen, setIsOpen] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
+  const prefTitleId = useId()
+  const prefDescId = useId()
 
   useEffect(() => {
     if (!isOpen) {
@@ -78,6 +84,38 @@ export function UserMenu({
             </span>
             {isDemoMode ? <span className="user-menu__badge">Modo demo</span> : null}
           </div>
+
+          {onToggleConfirmDelete ? (
+            <div className="user-menu__section">
+              <span className="user-menu__section-label">Preferencias</span>
+              <div className="user-menu__pref-row">
+                <div className="user-menu__pref-copy">
+                  <span id={prefTitleId} className="user-menu__pref-title">
+                    Confirmar antes de eliminar
+                  </span>
+                  <span id={prefDescId} className="user-menu__pref-desc">
+                    Solicitar confirmación al eliminar tareas
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={confirmDelete}
+                  aria-labelledby={prefTitleId}
+                  aria-describedby={prefDescId}
+                  className={
+                    confirmDelete
+                      ? 'user-menu__switch user-menu__switch--checked'
+                      : 'user-menu__switch'
+                  }
+                  onClick={() => onToggleConfirmDelete(!confirmDelete)}
+                >
+                  <span className="user-menu__switch-thumb" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          ) : null}
+
           <button
             type="button"
             role="menuitem"

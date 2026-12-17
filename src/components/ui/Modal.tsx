@@ -14,6 +14,8 @@ const FOCUSABLE_SELECTOR = [
 export interface ModalProps {
   isOpen: boolean
   title: string
+  titleIcon?: ReactNode
+  initialFocusSelector?: string
   onClose: () => void
   canClose?: boolean
   children: ReactNode
@@ -22,6 +24,8 @@ export interface ModalProps {
 export function Modal({
   isOpen,
   title,
+  titleIcon,
+  initialFocusSelector,
   onClose,
   canClose = true,
   children,
@@ -48,6 +52,9 @@ export function Modal({
     const dialogNode = dialogRef.current
 
     if (dialogNode) {
+      const explicitTarget = initialFocusSelector
+        ? dialogNode.querySelector<HTMLElement>(initialFocusSelector)
+        : null
       const focusables = Array.from(
         dialogNode.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
       )
@@ -57,7 +64,7 @@ export function Modal({
           el.tagName === 'TEXTAREA' ||
           el.tagName === 'SELECT',
       )
-      const initialTarget = firstInput ?? focusables[0] ?? dialogNode
+      const initialTarget = explicitTarget ?? firstInput ?? focusables[0] ?? dialogNode
       initialTarget.focus()
     }
 
@@ -104,7 +111,7 @@ export function Modal({
         previouslyFocused.focus()
       }
     }
-  }, [isOpen])
+  }, [initialFocusSelector, isOpen])
 
   if (!isOpen) {
     return null
@@ -129,7 +136,8 @@ export function Modal({
       >
         <div className="ui-modal__header">
           <h2 id={titleId} className="ui-modal__title">
-            {title}
+            {titleIcon ? <span className="ui-modal__title-icon">{titleIcon}</span> : null}
+            <span>{title}</span>
           </h2>
           <button
             type="button"

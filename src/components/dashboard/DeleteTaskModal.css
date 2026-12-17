@@ -1,3 +1,7 @@
+.delete-modal__title-icon {
+  color: var(--color-danger-text);
+}
+
 .delete-modal__message {
   color: var(--color-text-secondary);
   font-size: var(--text-sm);
@@ -7,6 +11,53 @@
 .delete-modal__task-name {
   color: var(--color-text);
   overflow-wrap: anywhere;
+}
+
+.delete-modal__preference {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.delete-modal__checkbox-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+  cursor: pointer;
+  user-select: none;
+}
+
+.delete-modal__checkbox {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--color-primary);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.delete-modal__checkbox:disabled {
+  cursor: not-allowed;
+}
+
+.delete-modal__info {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  line-height: 1.45;
+}
+
+.delete-modal__info-icon {
+  color: var(--color-accent-light);
+  flex-shrink: 0;
+  margin-top: 1px;
 }
 
 .delete-modal__error {

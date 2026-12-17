@@ -545,20 +545,26 @@ describe('DashboardPage — layout responsive y CRUD mock (Etapas 1.2 y 1.3)', (
     expect(mediaMock.removeEventListener).toHaveBeenCalledWith('change', expect.any(Function))
   })
 
-  it('conserva las reglas CSS responsive aprobadas para mobile, tablet, desktop y reduced-motion', () => {
+  it('conserva las reglas CSS responsive por ancho, altura y reduced-motion', () => {
     expect(workspaceHeaderCss).toContain('display: none;')
     expect(workspaceHeaderCss).toContain('@media (max-width: 767px)')
     expect(workspaceHeaderCss).toContain('display: grid;')
+    expect(workspaceHeaderCss).toContain('align-items: baseline;')
 
-    expect(statsCardsCss).toContain('@media (min-width: 768px) and (max-width: 1024px)')
-    expect(statsCardsCss).toContain('@media (min-width: 1025px)')
+    expect(statsCardsCss).toContain('background: transparent;')
+    expect(statsCardsCss).toContain('border-right: 1px solid')
+    expect(statsCardsCss).toContain('@media (max-height: 800px)')
 
-    expect(progressSectionCss).toContain('background-color: var(--color-bg);')
-    expect(progressSectionCss).toContain('padding: 2px 3px;')
-    expect(progressSectionCss).toContain('@media (min-width: 768px) and (max-width: 1024px)')
-    expect(progressSectionCss).toContain('@media (min-width: 1025px)')
+    expect(progressSectionCss).toContain('background: transparent;')
+    expect(progressSectionCss).toContain('.progress-panel__fill--partial')
+    expect(progressSectionCss).toContain('transparent 100%')
+    expect(progressSectionCss).toContain('.progress-panel__fill--complete')
+    expect(progressSectionCss).toContain('@media (min-width: 768px)')
+    expect(progressSectionCss).toContain('@media (max-height: 800px)')
     expect(progressSectionCss).toContain('@media (prefers-reduced-motion: reduce)')
 
+    expect(taskCardCss).toContain('.task-card__actions')
+    expect(taskCardCss).toContain('@media (min-width: 768px)')
     expect(taskCardCss).toContain('@media (min-width: 768px) and (max-width: 1024px)')
     expect(taskCardCss).toContain('padding: 12px 16px 20px;')
   })

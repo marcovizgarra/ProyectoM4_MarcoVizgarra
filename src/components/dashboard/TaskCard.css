@@ -19,6 +19,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
+  flex: 1;
   min-width: 0;
 }
 
@@ -67,6 +68,50 @@
 .task-card--done .task-card__title {
   text-decoration: line-through;
   color: var(--color-text-muted);
+}
+
+.task-card__actions {
+  display: none;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.task-card__action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  cursor: pointer;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.task-card__action-btn--edit {
+  color: var(--color-text-muted);
+}
+
+.task-card__action-btn--edit:hover:not(:disabled) {
+  background-color: var(--color-surface-hover);
+  color: var(--color-text);
+}
+
+.task-card__action-btn--delete {
+  color: rgba(248, 113, 113, 0.85);
+}
+
+.task-card__action-btn--delete:hover:not(:disabled) {
+  background-color: rgba(239, 68, 68, 0.14);
+  color: var(--color-danger-text);
+}
+
+.task-card__action-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .task-card__menu-wrap {
@@ -198,6 +243,16 @@
   .task-card__menu {
     min-width: 38px;
     min-height: 38px;
+  }
+}
+
+@media (min-width: 768px) {
+  .task-card__actions {
+    display: inline-flex;
+  }
+
+  .task-card__menu-wrap {
+    display: none;
   }
 }
 

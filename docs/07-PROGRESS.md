@@ -1,6 +1,5 @@
 # Estado de implementación
-Fecha: 2026-12-17. Etapa actual: 3.1 — Auditoría integral y seguridad. Rama `feat/stage-3-1-security-audit`, commit auditado `ad5b645`; reglas publicadas y funcionamiento real confirmado por el usuario. Reenvío SES confirmado. Auditoría de código realizada por ChatGPT; cierre condicionado a repetir pruebas y aprobar documentación.
-Etapas 1.0–2.6 base completadas y validadas en entorno real en Vercel (Auth email/contraseña + Google, Firestore + `onSnapshot`, Emulator rules, verificación autónoma de destinatarios en AWS SES Sandbox y envío real de resúmenes); Etapa 2.6 UX & hardening commiteada en `0f9e4d1`.
+Fecha: 2026-12-17. Proyecto Integrador M4 integrado en `main` (`a6f22ed`), desplegado en producción y entregado a Henry. Mejora posterior a la entrega implementada en rama `feat/compact-dashboard` (creada desde `main` `a6f22ed`), pendiente de revisión y aprobación humana antes de commit/push.
 
 | Etapa | Estado |
 |---|---|
@@ -13,10 +12,42 @@ Etapas 1.0–2.6 base completadas y validadas en entorno real en Vercel (Auth em
 | 2.5 | Commiteada y pusheada (`20ba543`); Google Auth validado en entorno real en Vercel |
 | 2.6 (base) | Commiteada y pusheada (`bdbc66b`); flujo principal de verificación autónoma y envío de resúmenes validado en entorno real en Vercel |
 | 2.6 (UX & hardening) | Commiteada y pusheada (`0f9e4d1`) |
-| 3.1 (Tarea 1: `firestore.rules` fechas) | Implementada en `feat/stage-3-1-security-audit` (Emulator 14/14, Vitest 102/102, build/lint/audit en verde) y publicada manualmente por el usuario en Firebase Console; funcionamiento real confirmado por el usuario; commit `ad5b645` |
-| 3.1 (resto) | Reenvío AWS real confirmado; revisión independiente de código y casos de prueba realizada. Pendiente repetición independiente de comandos y aprobación de cierre. |
-| 3.2 | Integración en `main`, despliegue Production y validación de URL pública definitiva pendientes. |
-| 3.3 | README actualizado en la rama de auditoría; URL definitiva, evidencias y aprobación de entrega pendientes. |
+| 3.1–3.3 | Completadas, integradas en `main` (`a6f22ed`), desplegadas en producción y entregadas a Henry |
+| Post-entrega (`feat/compact-dashboard`) | Implementada sobre `a6f22ed`; Vitest 107/107, Emulator 14/14, build/lint/audit en verde, mediciones reales y capturas antes/después en Chrome headless; pendiente aprobación humana |
+
+## Registro Post-entrega — Optimización del dashboard y experiencia de usuario (`feat/compact-dashboard`)
+- **Fecha, rama/commit, alcance:** 2026-12-17 · rama `feat/compact-dashboard` (creada desde `main` `a6f22ed`, sin commit aún) · mejora posterior a la entrega motivada por feedback de usuarios en notebooks de altura reducida.
+- **Cambios y decisiones:**
+  - **Bloque A (rediseño visual y responsive por ancho y altura):**
+    - `StatsCards`: eliminados fondos, bordes y sombras de tarjeta; fila única de 3 indicadores equitativos con icono + número en línea horizontal, etiqueta debajo, contenido centrado y divisores verticales discretos (42 px en `max-height: 800px`, 50–53 px en altura estándar).
+    - `WorkspaceHeader`: título y descripción en una sola línea alineada por línea base en `>= 768px` (con wrap seguro), conservando apilamiento vertical y botón hamburguesa en mobile (`<= 767px`).
+    - `ProgressSection`: eliminado fondo diferenciado en todos los estados (incluyendo mobile expandido), detalle inline en `>= 768px`, expansión animada preservada en mobile con `prefers-reduced-motion` y reglas intactas de la barra (0% vacía, parcial con `progress-panel__fill--partial` difuminada hacia transparente y 100% con `progress-panel__fill--complete` sólida).
+    - `TasksToolbar`: selector de ordenamiento sin fondo ni borde visible en reposo, icono `ChevronDownIcon` discreto, hover sutil, foco visible y `<option>` con fondo `var(--color-surface)` legible.
+    - `AppShell.css` / `AppHeader.css`: modo compacto progresivo en `@media (max-height: 800px)` conservando scroll independiente del listado, y respaldo de scroll general (`height: auto; overflow-y: visible`) en `@media (max-height: 600px)` para evitar que el listado quede comprimido o inaccesible (comprobado en `1280 × 500`).
+  - **Bloque B (acciones independientes y preferencia de confirmación de eliminación):**
+    - `TaskCard` + `Icons`: en `>= 768px`, botones independientes sin fondo permanente (lápiz neutro `EditIcon` y papelera roja suave `TrashIcon`) con tooltip, `aria-label` y foco visible; en `<= 767px` se conserva el menú desplegable existente. Ambos usan exactamente los mismos manejadores `onEdit`/`onDelete`.
+    - `DeleteTaskModal` + `Modal`: icono papelera rojo + título `¿Eliminar tarea?`, mensaje con nombre entre comillas angulares, checkbox inicialmente desmarcado (reiniciado en cada apertura) `No volver a pedir confirmación`, aviso informativo condicional con icono violeta `InfoIcon` sin fondo ni borde visible solo al marcar el checkbox, foco inicial en `Cancelar`, y desactivación de confirmaciones únicamente cuando la eliminación finaliza con éxito (si falla, conserva la preferencia y muestra error).
+    - `useUserPreferences` (`src/hooks/useUserPreferences.ts`): preferencia local en `localStorage` bajo `todoapp:preferences:${uid}:confirmDelete`, aislada por `uid`, default seguro `true` ante ausencia, valores inválidos o errores de almacenamiento, sin modificar Firestore ni sus reglas.
+    - `UserMenu`: sección «Preferencias» dentro del desplegable existente con switch accesible (`role="switch"`, violeta activado / gris desactivado) «Confirmar antes de eliminar / Solicitar confirmación al eliminar tareas», sincronizado de inmediato con el modal y el borrado directo con protección anti-duplicados.
+- **Mediciones reales antes/después en Chrome headless (12 tareas demo, 0 overflow horizontal en los 11 viewports):**
+  - `1366 × 650` (notebook): indicadores `103px → 42px`, progreso `83px → 46px`, cabecera superior `372px → 212px`, área disponible para tareas **`90px → 296px`** (+206 px / +229%).
+  - `1280 × 680` (notebook): indicadores `103px → 42px`, progreso `83px → 46px`, cabecera superior `372px → 212px`, área disponible para tareas **`120px → 326px`** (+206 px / +172%).
+  - `1024 × 768` (tablet): cabecera superior `325px → 212px`, área disponible para tareas **`255px → 414px`** (+159 px).
+  - `1440 × 900` (desktop): cabecera superior `372px → 243px`, área disponible para tareas **`340px → 487px`** (+147 px).
+  - `1920 × 1080` (desktop): cabecera superior `372px → 243px`, área disponible para tareas **`520px → 667px`** (+147 px).
+  - `768 × 1024` (tablet): cabecera superior `325px → 243px`, área disponible para tareas **`511px → 611px`** (+100 px).
+  - `360 × 640` (mobile): cabecera superior `284px → 249px`, área disponible para tareas **`196px → 249px`** (+53 px).
+  - `1280 × 500` (altura muy reducida): scroll general de página activo sin compresión ni recorte del listado.
+- **Comandos ejecutados y resultados reales:**
+  - `npm run test` (`vitest run`) → exit code `0` (**25 archivos, 107/107 tests aprobados**, incluyendo `useUserPreferences.test.tsx` y `DeleteConfirmationFlow.test.tsx`).
+  - `npm run test:rules:emulator` (`firebase-tools@15.40.0`) → exit code `0` (**1 archivo, 14/14 tests aprobados**).
+  - `npm run build` (`tsc -b && vite build`) → exit code `0` (108 módulos transformados).
+  - `npm run lint` (`eslint .`) → exit code `0` (0 errores/advertencias).
+  - `npm audit` → exit code `0` (**0 vulnerabilidades**).
+- **Limitaciones y pendientes:**
+  - La preferencia `confirmDelete` es local al navegador (`localStorage` por `uid`) y no se sincroniza entre dispositivos por decisión explícita de diseño.
+  - La comprobación visual en Chrome headless se realizó en modo demo local (`VITE_USE_MOCKS=true`) sin tocar producción; queda pendiente la revisión visual manual del usuario, su aprobación de cierre y autorización de commit/push.
+- **Aprobación del usuario:** Pendiente.
 
 ## Registro Etapa 3.1 — Auditoría independiente y comprobaciones reales (17/12/2026)
 

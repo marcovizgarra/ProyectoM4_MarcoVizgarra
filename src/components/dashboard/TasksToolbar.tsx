@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import type { TaskFilter, TaskSort } from '../../utils/taskFilters'
 import { Button } from '../ui/Button'
+import { ChevronDownIcon } from '../ui/Icons'
 import './TasksToolbar.css'
 
 const FILTER_OPTIONS: readonly { readonly value: TaskFilter; readonly label: string }[] = [
@@ -72,16 +73,19 @@ export function TasksToolbar({
           <label className="tasks-toolbar__sort-label" htmlFor={sortSelectId}>
             Ordenar por
           </label>
-          <select
-            id={sortSelectId}
-            className="tasks-toolbar__sort-select"
-            value={sortBy}
-            onChange={(event) => onSortChange(event.target.value as TaskSort)}
-          >
-            <option value="created-desc">Recientes</option>
-            <option value="priority-desc">Prioridad</option>
-            <option value="due-asc">Vencimiento</option>
-          </select>
+          <div className="tasks-toolbar__sort-wrap">
+            <select
+              id={sortSelectId}
+              className="tasks-toolbar__sort-select"
+              value={sortBy}
+              onChange={(event) => onSortChange(event.target.value as TaskSort)}
+            >
+              <option value="created-desc">Recientes</option>
+              <option value="priority-desc">Prioridad</option>
+              <option value="due-asc">Vencimiento</option>
+            </select>
+            <ChevronDownIcon className="tasks-toolbar__sort-chevron" size={14} />
+          </div>
         </div>
       </div>
     </div>

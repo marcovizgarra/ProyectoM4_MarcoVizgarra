@@ -1,4 +1,4 @@
-import { useContext, useEffect, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
 import { DeleteTaskModal } from '../components/dashboard/DeleteTaskModal'
 import { EmailSummaryPanel } from '../components/dashboard/EmailSummaryPanel'
 import { NotificationBell } from '../components/dashboard/NotificationBell'
@@ -17,6 +17,7 @@ import { Toast } from '../components/ui/Toast'
 import { AuthContext } from '../context/authContextValue'
 import { useEmailSummary } from '../hooks/useEmailSummary'
 import { useTasks } from '../hooks/useTasks'
+import { useUserPreferences } from '../hooks/useUserPreferences'
 import {
   DEMO_USER_EMAIL,
   DEMO_USER_ID,
@@ -76,6 +77,9 @@ export function DashboardPage({
   const [formModal, setFormModal] = useState<FormModalState>(null)
   const [deleteTarget, setDeleteTarget] = useState<Task | null>(null)
   const [modalError, setModalError] = useState<string | null>(null)
+  const inFlightDeleteIdsRef = useRef<Set<string>>(new Set())
+
+  const { confirmDelete, setConfirmDelete } = useUserPreferences(resolvedUserId)
 
   const {
     tasks,
@@ -181,9 +185,46 @@ export function DashboardPage({
     }
   }
 
+  const executeDeleteTask = async (
+    task: Task,
+    options?: { readonly disableConfirmAfterSuccess?: boolean; readonly fromModal?: boolean },
+  ) => {
+    if (inFlightDeleteIdsRef.current.has(task.id) || pendingTaskIds.has(task.id)) {
+      return
+    }
+
+    inFlightDeleteIdsRef.current.add(task.id)
+    setModalError(null)
+    try {
+      await deleteTask(task.id)
+      // Solo se desactiva la confirmación si la eliminación finalizó con éxito.
+      if (options?.disableConfirmAfterSuccess) {
+        setConfirmDelete(false)
+      }
+      if (options?.fromModal) {
+        setDeleteTarget(null)
+      }
+    } catch (err) {
+      if (options?.fromModal) {
+        setModalError(
+          err instanceof Error ? err.message : 'No pudimos eliminar la tarea.',
+        )
+      }
+    } finally {
+      inFlightDeleteIdsRef.current.delete(task.id)
+    }
+  }
+
   const handleOpenDelete = (task: Task) => {
+    if (inFlightDeleteIdsRef.current.has(task.id) || pendingTaskIds.has(task.id)) {
+      return
+    }
     setModalError(null)
     clearActionError()
+    if (!confirmDelete) {
+      void executeDeleteTask(task, { fromModal: false })
+      return
+    }
     setDeleteTarget(task)
   }
 
@@ -195,16 +236,11 @@ export function DashboardPage({
     setDeleteTarget(null)
   }
 
-  const handleConfirmDelete = async (task: Task) => {
-    setModalError(null)
-    try {
-      await deleteTask(task.id)
-      setDeleteTarget(null)
-    } catch (err) {
-      setModalError(
-        err instanceof Error ? err.message : 'No pudimos eliminar la tarea.',
-      )
-    }
+  const handleConfirmDelete = async (task: Task, dontAskAgain: boolean) => {
+    await executeDeleteTask(task, {
+      disableConfirmAfterSuccess: dontAskAgain,
+      fromModal: true,
+    })
   }
 
   const handleToggleComplete = (task: Task) => {
@@ -247,6 +283,8 @@ export function DashboardPage({
                   email={resolvedEmail}
                   isDemoMode={isDemoAuth}
                   isBusy={isLoggingOut}
+                  confirmDelete={confirmDelete}
+                  onToggleConfirmDelete={setConfirmDelete}
                   onLogout={resolvedLogout}
                 />
               </>

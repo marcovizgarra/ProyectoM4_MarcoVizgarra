@@ -11,7 +11,7 @@
 }
 
 .workspace-header__subtitle {
-  margin-top: 5px;
+  margin-top: 4px;
   color: var(--color-text-muted);
   font-size: var(--text-xs);
 }
@@ -42,7 +42,22 @@
 }
 
 @media (min-width: 768px) {
+  .workspace-header__copy {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px var(--space-3);
+  }
+
   .workspace-header__subtitle {
-    font-size: var(--text-base);
+    margin-top: 0;
+    font-size: var(--text-sm);
+  }
+}
+
+@media (max-height: 800px) {
+  .workspace-header__copy h1 {
+    font-size: 1.375rem;
+    line-height: 1.2;
   }
 }

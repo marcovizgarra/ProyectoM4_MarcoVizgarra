@@ -6,8 +6,10 @@ import {
   CalendarIcon,
   CheckCircleIcon,
   CircleIcon,
+  EditIcon,
   FlagIcon,
   MoreHorizontalIcon,
+  TrashIcon,
 } from '../ui/Icons'
 import './TaskCard.css'
 
@@ -102,6 +104,29 @@ export function TaskCard({
             )}
           </button>
           <h3 className="task-card__title">{task.title}</h3>
+        </div>
+
+        <div className="task-card__actions">
+          <button
+            type="button"
+            className="task-card__action-btn task-card__action-btn--edit"
+            disabled={isPending}
+            title="Editar tarea"
+            aria-label={`Editar "${task.title}"`}
+            onClick={() => onEdit(task)}
+          >
+            <EditIcon size={16} />
+          </button>
+          <button
+            type="button"
+            className="task-card__action-btn task-card__action-btn--delete"
+            disabled={isPending}
+            title="Eliminar tarea"
+            aria-label={`Eliminar "${task.title}"`}
+            onClick={() => onDelete(task)}
+          >
+            <TrashIcon size={16} />
+          </button>
         </div>
 
         <div className="task-card__menu-wrap" ref={menuWrapRef}>

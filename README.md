@@ -9,8 +9,8 @@ Gestor de tareas personal desarrollado por Marco Vizgarra con React, TypeScript 
 
 - Registro, inicio de sesión con email y contraseña o Google, cierre de sesión y rutas protegidas.
 - CRUD de tareas propias, persistencia en Cloud Firestore y actualización automática con `onSnapshot`.
-- Prioridades, vencimientos opcionales, filtros por estado, ordenamiento y estadísticas de progreso.
-- Diseño adaptable a mobile, tablet y desktop, estados de carga, error y vacío, y controles accesibles.
+- Prioridades, vencimientos opcionales, filtros por estado, ordenamiento y estadísticas de progreso compactas.
+- Diseño adaptable por ancho y altura (mobile, tablet, desktop y notebooks de altura reducida), acciones independientes de edición y eliminación desde tablet/desktop, confirmación de eliminación con preferencia local por usuario en el menú del perfil, estados de carga, error y vacío, y controles accesibles.
 - Envío real de un resumen de todas las tareas al correo autenticado, con verificación autónoma del destinatario y reenvío no destructivo de enlaces de AWS SES.
 
 ## Stack y arquitectura

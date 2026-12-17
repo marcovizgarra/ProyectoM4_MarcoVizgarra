@@ -3,7 +3,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  padding-bottom: var(--space-3-5);
+  padding-bottom: var(--space-3);
   border-bottom: 1px solid var(--color-border);
   flex-shrink: 0;
   min-width: 0;
@@ -31,4 +31,10 @@
   gap: var(--space-4);
   color: var(--color-text-muted);
   flex-shrink: 0;
+}
+
+@media (max-height: 800px) {
+  .app-header {
+    padding-bottom: var(--space-2);
+  }
 }

@@ -1,8 +1,9 @@
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-2);
+  align-items: center;
   min-width: 0;
+  padding: 2px 0;
 }
 
 .stats-card {
@@ -10,9 +11,17 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: var(--space-1);
-  padding: var(--space-2) var(--space-1);
+  gap: 2px;
+  padding: 4px var(--space-2);
   min-width: 0;
+  text-align: center;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+.stats-card:not(:last-child) {
+  border-right: 1px solid rgba(51, 65, 85, 0.75);
 }
 
 .stats-card--total {
@@ -28,10 +37,12 @@
 }
 
 .stats-card__metric {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .stats-card__icon {
@@ -41,85 +52,51 @@
 }
 
 .stats-card__value {
-  font-size: 1.3125rem;
+  font-size: 1.25rem;
   line-height: 1.1;
   font-weight: 700;
   margin: 0;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
 
 .stats-card__label {
   color: var(--color-text-secondary);
-  font-size: 0.6875rem;
-  line-height: 1.25;
+  font-size: var(--text-xs);
+  line-height: 1.2;
   text-align: center;
   overflow-wrap: anywhere;
 }
 
-@media (min-width: 768px) and (max-width: 1024px) {
-  .stats-grid {
-    gap: var(--space-2-5);
-  }
-
+@media (min-width: 768px) {
   .stats-card {
-    flex-direction: row;
-    align-items: center;
-    justify-content: flex-start;
-    gap: var(--space-2-5);
-    padding: var(--space-3-5);
-  }
-
-  .stats-card__metric {
-    flex-direction: column;
-    gap: var(--space-1);
-    flex-shrink: 0;
+    padding: 4px var(--space-3);
   }
 
   .stats-card__icon {
-    width: 22px;
-    height: 22px;
+    width: 19px;
+    height: 19px;
   }
 
   .stats-card__value {
-    font-size: 1.625rem;
+    font-size: 1.375rem;
   }
 
   .stats-card__label {
-    flex: 1;
-    min-width: 0;
-    font-size: clamp(15px, 2vw, 20px);
-    font-weight: 500;
+    font-size: 0.75rem;
   }
 }
 
-@media (min-width: 1025px) {
+@media (max-height: 800px) {
   .stats-grid {
-    gap: var(--space-2-5);
+    padding: 0;
   }
 
   .stats-card {
-    align-items: flex-start;
-    justify-content: flex-start;
-    gap: 0;
-    padding: var(--space-3-5);
-  }
-
-  .stats-card__metric {
-    display: contents;
-  }
-
-  .stats-card__icon {
-    width: 22px;
-    height: 22px;
+    padding: 2px var(--space-2);
   }
 
   .stats-card__value {
-    display: block;
-    font-size: 1.625rem;
-    margin: var(--space-1) 0;
-  }
-
-  .stats-card__label {
-    font-size: 0.8125rem;
-    text-align: left;
+    font-size: 1.25rem;
   }
 }

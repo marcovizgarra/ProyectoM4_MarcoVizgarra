@@ -1,5 +1,4 @@
 import { calculateTaskStatsFromCounts } from '../../utils/taskStats'
-import { Card } from '../ui/Card'
 import './ProgressSection.css'
 
 export interface ProgressSectionProps {
@@ -24,10 +23,10 @@ export function ProgressSection({
     : 'progress-panel'
 
   return (
-    <Card as="section" padding="none" className={panelClassName} aria-label="Progreso general">
+    <section className={panelClassName} aria-label="Progreso general">
       <div className="progress-panel__detail" id={detailId}>
         <div className="progress-panel__detail-inner">
-          <strong>Progreso general</strong>
+          <strong className="progress-panel__detail-title">Progreso general</strong>
           <span className="progress-panel__detail-muted">
             {` - ${completed} de ${total} tareas completadas`}
           </span>
@@ -52,6 +51,6 @@ export function ProgressSection({
         </div>
         <strong className="progress-panel__pct">{percentage}%</strong>
       </div>
-    </Card>
+    </section>
   )
 }
