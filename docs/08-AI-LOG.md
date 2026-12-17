@@ -1,6 +1,14 @@
 # Registro de uso crítico de IA
 Este archivo registra hechos y reflexiones, no inventar revisiones, resultados ni comprensión del usuario.
 
+## 2026-12-17 — ChatGPT / revisión independiente y documentación de cierre
+
+- El usuario solicitó que ChatGPT auditara el trabajo implementado por Antigravity para separar implementación y revisión. Se revisó la rama `feat/stage-3-1-security-audit` (`ad5b645`), su diferencia con la rama anterior, código de reglas, servicios, hooks, funciones serverless y casos de prueba, y se contrastó la entrega con la presentación y rúbrica de Henry.
+- Evidencia: estado Vercel exitoso informado por GitHub; resultados automatizados registrados por Antigravity (102/102 Vitest y 14/14 Emulator); comprobación matemática independiente en Python de 438.291 combinaciones de fechas sin fallos de inclusión de rango. No se repitieron Vitest, Emulator ni npm audit por falta de acceso al clon desde el entorno de revisión. El usuario confirmó publicación y funcionamiento real de reglas y reenvío SES.
+- Hallazgos: README y estado de IAM desactualizados, diferencia entre tolerancia sobre fecha de referencia y límite superior, cuotas globales independientes por endpoint y falta de cuenta regresiva exacta de reenvío. Se propuso documentar estas limitaciones, no añadir funcionalidades ni modificar código central.
+- La actualización de documentación preserva el registro objetivo del trabajo, decisiones y pruebas, sin atribuir opiniones ni aprendizaje no expresados por el usuario.
+- La integración en `main`, ejecución independiente de comandos y comprobación de producción quedan pendientes de autorización y evidencia.
+
 ## 2026-12-15 — ChatGPT / preparación
 - Usuario definió el enfoque incremental: frontend con mocks, revisión y testing por etapa, luego Firebase y AWS.
 - El usuario indicó que tenía en mente una arquitectura basada en la separación de responsabilidades (páginas, componentes, rutas, hooks, servicios y tipos). ChatGPT concretó esa intención en una estructura técnica y diseñó una maqueta de dashboard. Usuario aprobó la estética y pidió encabezado fijo, scroll exclusivo del listado y barra compacta con extremos redondeados, fade parcial y sólida al completar.
